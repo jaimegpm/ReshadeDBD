@@ -31,7 +31,13 @@
     </Border>
 
     <ScrollViewer x:Name="Page" Grid.Column="1" VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="40,26,40,36" MaxWidth="860">
+      <!-- The column grows with the window up to a readable width and stays next to the navigation. -->
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" MaxWidth="940"/>
+          <ColumnDefinition Width="0"/>
+        </Grid.ColumnDefinitions>
+      <StackPanel Margin="40,26,40,36">
         <TextBlock x:Name="TitleText" Style="{StaticResource PageTitle}"/>
         <TextBlock x:Name="SubtitleText" Style="{StaticResource Body}" Margin="0,4,0,0"/>
         <ui:Notice x:Name="Message" IsClosable="True" Visibility="Collapsed" Margin="0,18,0,0" AutomationProperties.LiveSetting="Polite"/>
@@ -90,6 +96,7 @@
           </ui:SettingRow>
         </StackPanel>
       </StackPanel>
+      </Grid>
     </ScrollViewer>
   </Grid>
 </UserControl>

@@ -49,6 +49,8 @@ public static class SelectorTestInput {
         try {
             var input = new[]{new Input { MouseFlags=2 }, new Input { MouseFlags=4 }};
             if (SendInput(2,input,40)!=2) throw new InvalidOperationException("Mouse input was unavailable.");
+            // Windows reads the cursor when it processes the queued click, so it stays on the row until then.
+            System.Threading.Thread.Sleep(80);
         } finally { SetPhysicalCursorPos(previous.X,previous.Y); }
     }
 }
@@ -128,7 +130,7 @@ if ($KeyboardOpener -and $Query -match '^[a-zA-Z]+$') {
 } else { $value.SetValue($Query) }
 if ($ExpectNoMatch) {
     $notice = Find-Control $window 'Notice'
-    if (!$notice -or $notice.Current.Name -notlike 'No matches*') { throw 'Expected an empty search.' }
+    if (!$notice -or $notice.Current.Name -notlike 'No * match *') { throw 'Expected an empty search.' }
     [SelectorTestInput]::Key(13, $false)
     [SelectorTestInput]::Key(13, $true)
     Start-Sleep -Milliseconds 80
