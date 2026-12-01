@@ -41,6 +41,27 @@ public sealed class ReShadeInstallation(GameInstallation game)
         return effects;
     }
 
+    internal Dictionary<string, string> EffectFolderChanges(string shaders, string textures)
+    {
+        var changes = new Dictionary<string, string>();
+        Add(true, shaders);
+        Add(false, textures);
+        return changes;
+
+        void Add(bool effects, string folder)
+        {
+            foreach (var search in SearchPaths(effects))
+            {
+                if (Path.GetFileName(search) != "**") continue;
+                var relative = Path.GetRelativePath(Path.GetDirectoryName(search)!, folder);
+                if (!Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith(@"..\")) return;
+            }
+            var key = effects ? "EffectSearchPaths" : "TextureSearchPaths";
+            var paths = IniSettings.Values(general.GetValueOrDefault(key, ".")).Where(path => path.Length > 0).Append(Path.Combine(folder, "**"));
+            changes[key] = string.Join(',', paths.Select(path => path.Replace(",", ",,")));
+        }
+    }
+
     public void SetStartupDefault(Preset preset, Pack pack, string data)
     {
         EnsureGameClosed(game);
@@ -56,13 +77,13 @@ public sealed class ReShadeInstallation(GameInstallation game)
         IniSettings.WriteGeneral(game.Config, new() { ["StartupPresetPath"] = "" }, data);
     }
 
-    internal static void EnsureGameClosed(GameInstallation game)
+    internal static void EnsureGameClosed(GameInstallation game, string message = "Close Dead by Daylight before changing its ReShade settings.")
     {
         if (!game.Configured) throw new InvalidOperationException(ReShadeCompatibility.Describe(game.State));
         var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(game.Binary));
         try
         {
-            if (processes.Length > 0) throw new InvalidOperationException("Close Dead by Daylight before changing its ReShade settings.");
+            if (processes.Length > 0) throw new InvalidOperationException(message);
         }
         finally { foreach (var process in processes) process.Dispose(); }
     }

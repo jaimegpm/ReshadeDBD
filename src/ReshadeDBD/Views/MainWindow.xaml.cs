@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     private readonly PreviewController viewer;
     private readonly SemaphoreSlim updateCheck = new(1, 1);
     private bool exiting;
+    private bool switching;
     private int detection;
     private GlobalShortcut? shortcut;
     private QuickSelectorWindow? selector;
@@ -150,7 +151,30 @@ public partial class MainWindow : Window
         new EffectDetailsWindow(this, Library.Active, pack ? null : LibraryPage.Selected).ShowDialog();
     }
 
-    public void Apply(Preset preset)
+    public async Task SwitchPresetAsync(Preset preset, nint previous, ModifierKeys opener, Action? dismiss = null)
+    {
+        if (switching) throw new InvalidOperationException("A preset change is already in progress.");
+        switching = true;
+        try
+        {
+            var game = Game ?? throw new InvalidOperationException("Choose your game in Settings first.");
+            var target = ForegroundWindow.FindGame(game, previous);
+            if (target == 0) throw new InvalidOperationException("Open Dead by Daylight to apply this preset. You can preview it here while the game is closed.");
+            if (!game.Configured) throw new InvalidOperationException(ReShadeCompatibility.Describe(game.State));
+            var slots = new LiveBindings(game, Settings.Root).Read();
+            if (slots.Length == 0) throw new InvalidOperationException("Connect ReShade under Settings > Quick selector before playing.");
+            if (!ForegroundWindow.Activate(target)) throw new InvalidOperationException("Windows could not focus the game. Focus it and try again.");
+            dismiss?.Invoke();
+            HideToTray();
+            await LivePresetSwitch.ApplyAsync(game, preset, slots, target, opener);
+            ForegroundWindow.FinishGameActivation(target, game);
+            var missing = Audit.For(preset).Missing.Length;
+            SetSelectorStatus("Applied " + preset.Name + (missing == 0 ? "." : $" with {missing} missing effect files."));
+        }
+        finally { switching = false; }
+    }
+
+    public void SetStartupDefault(Preset preset)
     {
         if (Game?.Configured != true || Integration == null)
             return;
@@ -168,7 +192,7 @@ public partial class MainWindow : Window
 
     public void OpenSelector(bool position = false, ModifierKeys opener = ModifierKeys.None)
     {
-        if (exiting) return;
+        if (exiting || switching) return;
         Guard(() =>
         {
             selector ??= new QuickSelectorWindow(this);

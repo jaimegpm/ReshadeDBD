@@ -2,18 +2,18 @@ using ReshadeDBD.Library;
 
 namespace ReshadeDBD.Integration;
 
-public sealed record EffectRequirements(Dictionary<string, string> Files, string[] Unqualified)
+public sealed record EffectRequirements(HashSet<string> Files, string[] Unqualified)
 {
     public static EffectRequirements Read(string path)
     {
-        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var unnamed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var technique in IniSettings.Values(ReadEnabled(path) ?? ""))
         {
             if (technique.Length == 0) continue;
             var at = technique.IndexOf('@');
             if (at <= 0 || at == technique.Length - 1) unnamed.Add(technique);
-            else files.TryAdd(technique[(at + 1)..].Trim(), technique);
+            else files.Add(technique[(at + 1)..].Trim());
         }
         return new(files, unnamed.Order(StringComparer.OrdinalIgnoreCase).ToArray());
     }
@@ -39,10 +39,9 @@ public sealed record EffectRequirements(Dictionary<string, string> Files, string
         }
         return hasSorting ? "" : null;
     }
-
 }
 
-public sealed record EffectReport(bool Checked, string[] Required, string[] Missing, string[] SetupTechniques, string[] Unqualified, string[] Unreadable)
+public sealed record EffectReport(bool Checked, string[] Required, string[] Missing, string[] Unqualified, string[] Unreadable)
 {
     public int Present => Required.Length - Missing.Length;
     public string Badge => Unreadable.Length > 0 ? "Check files" : !Checked ? "" :
@@ -50,7 +49,7 @@ public sealed record EffectReport(bool Checked, string[] Required, string[] Miss
     public string Summary => !Checked ? "Set up ReShade to check these effect files." :
         Required.Length == 0 && Unqualified.Length == 0 && Unreadable.Length == 0 ? "No effects enabled." :
         $"{Present} of {Required.Length} named effect files found.";
-    public static EffectReport Empty { get; } = new(false, [], [], [], [], []);
+    public static EffectReport Empty { get; } = new(false, [], [], [], []);
 }
 
 public sealed class EffectAudit
@@ -79,30 +78,21 @@ public sealed class EffectAudit
                         saved = new(file.Length, file.LastWriteTimeUtc, EffectRequirements.Read(file.FullName));
                     next.cache[file.FullName] = saved;
                     var required = saved.Requirements.Files;
-                    var missing = installed == null ? [] : Sorted(required.Keys.Where(k => !installed.Contains(k)));
-                    report = new(installed != null, Sorted(required.Keys), missing, missing.Select(k => required[k]).ToArray(), saved.Requirements.Unqualified, []);
+                    var missing = installed == null ? [] : Sorted(required.Where(k => !installed.Contains(k)));
+                    report = new(installed != null, Sorted(required), missing, saved.Requirements.Unqualified, []);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    report = new(installed != null, [], [], [], [], [preset.RelativePath]);
+                    report = new(installed != null, [], [], [], [preset.RelativePath]);
                 }
                 next.files[preset.FilePath] = report;
                 reports.Add(report);
             }
             next.packs[id] = new(installed != null, Sorted(reports.SelectMany(r => r.Required)), Sorted(reports.SelectMany(r => r.Missing)),
-                Sorted(reports.SelectMany(r => r.SetupTechniques)), Sorted(reports.SelectMany(r => r.Unqualified)), Sorted(reports.SelectMany(r => r.Unreadable)));
+                Sorted(reports.SelectMany(r => r.Unqualified)), Sorted(reports.SelectMany(r => r.Unreadable)));
         }
         return next;
     }
 
     private static string[] Sorted(IEnumerable<string> names) => names.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
-
-    public static void WriteSetupPreset(string destination, EffectReport report)
-    {
-        if (report.SetupTechniques.Length == 0) throw new InvalidOperationException("There are no identified missing effects to prepare.");
-        var contents = "Techniques=" + string.Join(',', report.SetupTechniques.Select(t => t.Replace(",", ",,"))) + Environment.NewLine;
-        var temp = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try { File.WriteAllText(temp, contents); File.Move(temp, destination, true); }
-        finally { if (File.Exists(temp)) File.Delete(temp); }
-    }
 }

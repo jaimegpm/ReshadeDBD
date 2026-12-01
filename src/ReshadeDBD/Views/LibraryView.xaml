@@ -36,7 +36,7 @@
       <DockPanel>
         <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
           <Button Content="Add presets" Click="AddPresets"/>
-          <Button Content="Pack effects" Click="PackEffects" Margin="6,0,0,0"/>
+          <Button x:Name="PackEffectsButton" Content="Check pack effects" Click="PackEffects" Margin="6,0,0,0"/>
           <Button Content="Rename pack" Click="RenameClick" Style="{StaticResource Quiet}" Margin="6,0,0,0"/>
         </WrapPanel>
         <StackPanel>
@@ -107,11 +107,12 @@
             <TextBlock x:Name="PresetTitle" Style="{StaticResource Heading}" TextWrapping="Wrap"/>
             <TextBlock x:Name="FileLabel" Style="{StaticResource Secondary}" Margin="0,3,0,12"/>
             <WrapPanel>
-              <Button x:Name="PreviewButton" Content="Preview with ReShade" Style="{StaticResource Primary}" Click="PreviewClick" Margin="0,0,7,6"/>
-              <Button x:Name="ApplyButton" Content="Set as startup default" Click="ApplyClick" Margin="0,0,0,6"/>
+              <Button x:Name="LiveButton" Content="Apply to game" Style="{StaticResource Primary}" Click="ApplyClick" Margin="0,0,7,6"/>
+              <Button x:Name="PreviewButton" Content="Preview preset" Click="PreviewClick" Margin="0,0,7,6"/>
+              <Button x:Name="StartupButton" Content="Use at game launch" Click="StartupClick" Style="{StaticResource Quiet}" Margin="0,0,0,6"/>
             </WrapPanel>
-            <TextBlock x:Name="EffectsLabel" Style="{StaticResource Secondary}" Margin="0,9,0,4"/>
-            <Button Content="Preset effects" Click="PresetEffects" Style="{StaticResource Quiet}" HorizontalAlignment="Left"/>
+            <TextBlock x:Name="EffectsLabel" TextWrapping="Wrap" Style="{StaticResource Secondary}" Margin="0,9,0,4"/>
+            <Button x:Name="PresetEffectsButton" Content="Install missing effects" Click="PresetEffects" HorizontalAlignment="Left"/>
           </StackPanel>
         </ScrollViewer>
       </Grid>

@@ -11,20 +11,27 @@ internal static class IniSettings
         var entries = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (!File.Exists(file))
             return entries;
+        foreach (var entry in Entries(File.ReadLines(file), name))
+            entries[entry.Key] = entry.Value;
+        return entries;
+    }
+
+    internal static IEnumerable<(string Section, string Key, string Value)> Entries(IEnumerable<string> lines, string? filter = null)
+    {
         var section = "";
-        foreach (var raw in File.ReadLines(file))
+        foreach (var raw in lines)
         {
             var line = raw.Trim();
+            if (line.Length == 0 || line[0] is ';' or '#') continue;
             if (line.StartsWith('[') && line.EndsWith(']'))
             {
                 section = line[1..^1];
                 continue;
             }
+            if (filter != null && !section.Equals(filter, StringComparison.OrdinalIgnoreCase)) continue;
             var split = line.IndexOf('=');
-            if (split > 0 && section.Equals(name, StringComparison.OrdinalIgnoreCase))
-                entries[line[..split].Trim()] = line[(split + 1)..].Trim();
+            if (split > 0) yield return (section, line[..split].Trim(), line[(split + 1)..].Trim());
         }
-        return entries;
     }
 
     public static string[] Values(string value)

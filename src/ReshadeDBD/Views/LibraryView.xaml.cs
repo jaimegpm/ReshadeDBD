@@ -151,17 +151,25 @@ public partial class LibraryView : UserControl
             ReShadeState.Missing or ReShadeState.MissingConfiguration or ReShadeState.UnknownVersion => "Set up ReShade", _ => "Installation"
         };
         var ready = shell.Game?.Configured == true;
-        PreviewButton.IsEnabled = ready && Selected != null;
+        PreviewButton.IsEnabled = LiveButton.IsEnabled = ready && Selected != null;
+        var packMissing = shell.Audit.ForPack(library.Active.Id).Missing.Length > 0;
+        PackEffectsButton.Content = packMissing && ready ? "Install missing pack effects" : "Check pack effects";
+        const string installHelp = "Installs available files from the ReShade catalog and connects their folder to ReShade.";
+        PackEffectsButton.ToolTip = packMissing && ready ? installHelp : "View the effects used by this pack.";
         var startup = shell.Integration?.StartupPath;
         var target = Selected == null ? null : Path.Combine(shell.Settings.Root, "Game presets", library.Active.Id, Selected.RelativePath);
         var pinned = startup != null && string.Equals(startup, target, StringComparison.OrdinalIgnoreCase);
-        ApplyButton.Content = pinned ? "Startup default" : "Set as startup default";
-        ApplyButton.IsEnabled = !pinned && ready && Selected != null;
+        StartupButton.Content = pinned ? "Used at game launch" : "Use at game launch";
+        StartupButton.IsEnabled = !pinned && ready && Selected != null;
         if (Selected is not { } p)
             return;
         var report = shell.Audit.For(p);
-        EffectsLabel.Text = report.Summary + (report.Missing.Length == 0 ? "" : " Missing: " + string.Join(", ", report.Missing)) +
+        EffectsLabel.Text = report.Summary + (report.Missing.Length == 0 ? "" : " You can still apply this preset.") +
             (report.Unqualified.Length == 0 ? "" : " Some techniques need runtime verification.");
+        var canInstall = report.Missing.Length > 0 && ready;
+        PresetEffectsButton.Visibility = canInstall || report.Unqualified.Length > 0 || report.Unreadable.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        PresetEffectsButton.Content = canInstall ? "Install missing effects" : "View effect details";
+        PresetEffectsButton.ToolTip = canInstall ? installHelp : report.Summary;
     }
 
     private void RealmChanged(object sender, SelectionChangedEventArgs e)
@@ -208,10 +216,15 @@ public partial class LibraryView : UserControl
         if (Selected != null && SceneMap != null)
             shell.OpenPreview(Selected, SceneMap);
     }
-    private void ApplyClick(object sender, RoutedEventArgs e)
+    private async void ApplyClick(object sender, RoutedEventArgs e)
     {
-        if (Selected != null)
-            shell.Apply(Selected);
+        if (Selected == null) return;
+        try { await shell.SwitchPresetAsync(Selected, 0, System.Windows.Input.ModifierKeys.None); }
+        catch (Exception ex) { shell.SetSelectorStatus(ex.Message, !shell.IsVisible); }
+    }
+    private void StartupClick(object sender, RoutedEventArgs e)
+    {
+        if (Selected != null) shell.SetStartupDefault(Selected);
     }
     private void SettingsClick(object sender, RoutedEventArgs e) => shell.OpenSettings();
     private void GameClick(object sender, RoutedEventArgs e) => shell.OpenSettings(1);

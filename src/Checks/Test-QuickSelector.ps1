@@ -3,6 +3,7 @@ param(
     [string]$Query = 'auto',
     [string]$Expected = 'Autohaven Wreckers',
     [string]$ExpectedPresetFile,
+    [ValidateRange(-1,10000)][int]$ExpectedMissing = -1,
     [switch]$ApplyToRunningGame,
     [switch]$FromLibrary,
     [switch]$ExpectClosedGame,
@@ -148,6 +149,12 @@ if (!$selection) { throw 'No search result was selected.' }
 $labels = $selection.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.PropertyCondition]::new(
     [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Text)) | ForEach-Object {$_.Current.Name}
 if ($labels -notcontains $Expected) { throw "Unexpected first result: $labels" }
+if ($ExpectedMissing -ge 0) {
+    $warning = Find-Control $selection 'MissingEffectsWarning'
+    $visibleWarning = $warning -and !$warning.Current.IsOffscreen
+    if ($ExpectedMissing -eq 0 -and $visibleWarning) { throw 'A complete preset displayed a warning.' }
+    if ($ExpectedMissing -gt 0 -and (!$visibleWarning -or $warning.Current.Name -notlike "$ExpectedMissing missing effect*")) { throw 'The preset warning did not match the missing file count.' }
+}
 if ([Math]::Abs($before - $queryBox.Current.BoundingRectangle.Top) -gt 1) { throw 'Typing moved the search field.' }
 $row = $selection.Current.BoundingRectangle
 if ($Direction -eq 'Above' -and $row.Bottom -gt $before) { throw 'Expected the best match above the field.' }

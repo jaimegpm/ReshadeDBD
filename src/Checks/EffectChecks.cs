@@ -48,9 +48,6 @@ internal static class EffectChecks
         check(report.Required.Length == 2 && report.Present == 1 && report.Missing.SequenceEqual(["Absent.fx"]) && report.Unqualified.SequenceEqual(["Plain"]),
             "only enabled techniques contribute missing filenames and bare technique names remain unverified");
         check(audit.ForPack(imported.Id).Missing.Count(n => n == "Absent.fx") == 1, "pack checks deduplicate shared missing files");
-        var setup = Path.Combine(temp, "Setup selection.ini");
-        EffectAudit.WriteSetupPreset(setup, report);
-        check(File.ReadAllText(setup).Trim() == "Techniques=Extra@Absent.fx", "the official setup receives just the missing source files from real techniques");
         check(!EffectAudit.Scan(catalog, null, audit).For(chosen).Checked && EffectAudit.Scan(catalog, null, audit).For(chosen).Missing.Length == 0,
             "an unknown installation never labels every effect as missing");
         var stored = chosen.FilePath;

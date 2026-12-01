@@ -17,6 +17,8 @@ public partial class QuickSelectorWindow : Window
 {
     public static readonly DependencyProperty ShowPicturesProperty = DependencyProperty.Register(nameof(ShowPictures), typeof(bool), typeof(QuickSelectorWindow), new PropertyMetadata(true));
     public bool ShowPictures { get => (bool)GetValue(ShowPicturesProperty); private set => SetValue(ShowPicturesProperty, value); }
+    public static readonly DependencyProperty AuditProperty = DependencyProperty.Register(nameof(Audit), typeof(EffectAudit), typeof(QuickSelectorWindow));
+    public EffectAudit Audit { get => (EffectAudit)GetValue(AuditProperty); private set => SetValue(AuditProperty, value); }
     private readonly MainWindow shell;
     private SelectorIndex? index;
     private Pack? indexedPack;
@@ -32,6 +34,8 @@ public partial class QuickSelectorWindow : Window
     {
         this.shell = shell;
         InitializeComponent();
+        Audit = shell.Audit;
+        shell.AuditUpdated += () => Audit = shell.Audit;
         PreviewKeyDown += OnKey;
         Deactivated += (_, _) => { if (!opening && !dragging && IsVisible) Dismiss(false); };
     }
@@ -164,19 +168,7 @@ public partial class QuickSelectorWindow : Window
         applying = true;
         try
         {
-            var game = shell.Game ?? throw new InvalidOperationException("Choose your game in Settings, then open the selector again.");
-            var target = ForegroundWindow.FindGame(game, previous);
-            if (target == 0) throw new InvalidOperationException("No Dead by Daylight window is open. Use Preview with ReShade in the library to try this preset.");
-            if (!game.Configured) throw new InvalidOperationException(ReShadeCompatibility.Describe(game.State));
-            var slots = new LiveBindings(game, shell.Settings.Root).Read();
-            if (slots.Length == 0) throw new InvalidOperationException("Connect ReShade under Settings > Quick selector before playing.");
-            if (!ForegroundWindow.Activate(target)) throw new InvalidOperationException("Windows could not focus the game. Focus it and reopen the selector.");
-            Dismiss(false);
-            shell.HideToTray();
-            await LivePresetSwitch.ApplyAsync(game, result.Preset, slots, target, opener);
-            ForegroundWindow.FinishGameActivation(target, game);
-            var missing = shell.Audit.For(result.Preset).Missing.Length;
-            shell.SetSelectorStatus("Applied " + result.Preset.Name + (missing == 0 ? "" : $" with {missing} missing effect files."));
+            await shell.SwitchPresetAsync(result.Preset, previous, opener, () => Dismiss(false));
         }
         catch (Exception ex)
         {
