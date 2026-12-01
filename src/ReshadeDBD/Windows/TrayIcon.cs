@@ -1,59 +1,50 @@
-using System.Drawing;
+using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
-using Forms = System.Windows.Forms;
+using System.Windows.Media.Imaging;
+using H.NotifyIcon;
+using H.NotifyIcon.Core;
+using ReshadeDBD.Controls;
 
 namespace ReshadeDBD.Windows;
 
+// The notification area icon and its themed menu. Windows owns the icon, so it costs nothing while idle.
 internal sealed class TrayIcon : IDisposable
 {
-    private readonly Forms.ContextMenuStrip menu;
-    private readonly Forms.NotifyIcon icon;
+    private readonly TaskbarIcon icon;
+    private readonly MenuItem selectorItem;
 
-    public TrayIcon(Action show, Action selector, Action settings, Action exit)
+    public TrayIcon(Action show, Action selector, Func<string> shortcut, Action exit)
     {
-        menu = new Forms.ContextMenuStrip
+        var menu = new ContextMenu();
+        menu.Items.Add(Item("Open app", "IconWindow", show));
+        selectorItem = Item("Quick selector", "IconSearch", selector);
+        menu.Items.Add(selectorItem);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item("Exit", "IconExit", exit));
+        menu.Opened += (_, _) => selectorItem.InputGestureText = shortcut();
+        icon = new TaskbarIcon
         {
-            ShowImageMargin = false,
-            ShowCheckMargin = false,
-            Renderer = new Forms.ToolStripProfessionalRenderer(new Palette()) { RoundedEdges = false },
-            BackColor = ColorOf("Pane"),
-            ForeColor = ColorOf("Ink"),
-            Padding = new Forms.Padding(4),
-            Font = new Font("Segoe UI", 10)
+            ToolTipText = "ReshadeDBD",
+            IconSource = new BitmapImage(new Uri("pack://application:,,,/ReshadeDBD;component/Theme/Brand/ReshadeDBD.ico")),
+            ContextMenu = menu,
+            MenuActivation = PopupActivationMode.RightClick,
+            NoLeftClickDelay = true
         };
-        Add("Open library", show);
-        Add("Quick selector", selector);
-        Add("Settings", settings);
-        Add("Exit", exit);
-        icon = new Forms.NotifyIcon { Icon = SystemIcons.Application, Text = "ReshadeDBD", ContextMenuStrip = menu, Visible = true };
-        icon.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) show(); };
+        icon.TrayLeftMouseUp += (_, _) => show();
+        // Efficiency mode would slow the selector that opens over the game, so it stays off.
+        icon.ForceCreate(enablesEfficiencyMode: false);
     }
 
-    public void Notify(string message) => icon.ShowBalloonTip(4500, "ReshadeDBD", message, Forms.ToolTipIcon.Info);
+    public void Notify(string message) => icon.ShowNotification("ReshadeDBD", message, NotificationIcon.Info);
 
-    private void Add(string name, Action action)
+    private static MenuItem Item(string header, string glyph, Action action)
     {
-        var item = new Forms.ToolStripMenuItem(name) { Padding = new Forms.Padding(10, 6, 14, 6), ForeColor = ColorOf("Ink"), BackColor = ColorOf("Pane") };
+        var item = new MenuItem { Header = header };
+        Ui.SetIcon(item, (Geometry)Application.Current.FindResource(glyph));
         item.Click += (_, _) => action();
-        menu.Items.Add(item);
+        return item;
     }
-    private static System.Drawing.Color ColorOf(string token)
-    {
-        var c = ((SolidColorBrush)System.Windows.Application.Current.FindResource(token)).Color;
-        return System.Drawing.Color.FromArgb(c.A, c.R, c.G, c.B);
-    }
-    private sealed class Palette : Forms.ProfessionalColorTable
-    {
-        public override System.Drawing.Color ToolStripDropDownBackground => ColorOf("Pane");
-        public override System.Drawing.Color MenuItemSelected => ColorOf("Raised");
-        public override System.Drawing.Color MenuItemBorder => ColorOf("Raised");
-        public override System.Drawing.Color MenuBorder => ColorOf("Raised");
-    }
-    public void Dispose()
-    {
-        icon.Visible = false;
-        icon.Dispose();
-        menu.Font.Dispose();
-        menu.Dispose();
-    }
+
+    public void Dispose() => icon.Dispose();
 }

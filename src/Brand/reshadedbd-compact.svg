@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="eclipse-compact-title" data-eclipse="static" data-duration="0"><title id="eclipse-compact-title">ReshadeDBD compact</title><desc >The Eclipse mark, unchanged, lit by the ReShade colour wheel.</desc><defs ><linearGradient id="eclipse-compact-orbit" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0" stop-color="#9AA1FF" stop-opacity="1"/><stop offset="0.35" stop-color="#CDD6FF" stop-opacity="1"/><stop offset="0.65" stop-color="#F4F6FF" stop-opacity="1"/><stop offset="1" stop-color="#9AA1FF" stop-opacity="1"/></linearGradient><linearGradient id="eclipse-compact-rim" x1="-39" y1="39" x2="39" y2="-39" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9AA1FF" stop-opacity="0.3"/><stop offset="0.26" stop-color="#CDD6FF" stop-opacity="0.64"/><stop offset="0.63" stop-color="#F4F6FF" stop-opacity="1"/><stop offset="0.83" stop-color="#CDD6FF" stop-opacity="0.85"/><stop offset="1" stop-color="#9AA1FF" stop-opacity="0.4"/></linearGradient><clipPath id="eclipse-compact-depth-clip" clipPathUnits="userSpaceOnUse"><circle r="79"/></clipPath>
+<!-- ReShade colour wheel: one wedge per 15 degrees, red at twelve o'clock, turning clockwise. -->
+<linearGradient id="reshadedbd-hue-00" x1="128.0" y1="-22.0" x2="166.823" y2="-16.889" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F04C83"/><stop offset="1" stop-color="#F04C59"/></linearGradient>
+<linearGradient id="reshadedbd-hue-01" x1="166.823" y1="-16.889" x2="203.0" y2="-1.904" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F04C59"/><stop offset="1" stop-color="#F0674C"/></linearGradient>
+<linearGradient id="reshadedbd-hue-02" x1="203.0" y1="-1.904" x2="234.066" y2="21.934" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F0674C"/><stop offset="1" stop-color="#F0904C"/></linearGradient>
+<linearGradient id="reshadedbd-hue-03" x1="234.066" y1="21.934" x2="257.904" y2="53.0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F0904C"/><stop offset="1" stop-color="#F0BA4C"/></linearGradient>
+<linearGradient id="reshadedbd-hue-04" x1="257.904" y1="53.0" x2="272.889" y2="89.177" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F0BA4C"/><stop offset="1" stop-color="#F0E34C"/></linearGradient>
+<linearGradient id="reshadedbd-hue-05" x1="272.889" y1="89.177" x2="278.0" y2="128.0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F0E34C"/><stop offset="1" stop-color="#D5F04C"/></linearGradient>
+<linearGradient id="reshadedbd-hue-06" x1="278.0" y1="128.0" x2="272.889" y2="166.823" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#D5F04C"/><stop offset="1" stop-color="#ACF04C"/></linearGradient>
+<linearGradient id="reshadedbd-hue-07" x1="272.889" y1="166.823" x2="257.904" y2="203.0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ACF04C"/><stop offset="1" stop-color="#83F04C"/></linearGradient>
+<linearGradient id="reshadedbd-hue-08" x1="257.904" y1="203.0" x2="234.066" y2="234.066" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#83F04C"/><stop offset="1" stop-color="#59F04C"/></linearGradient>
+<linearGradient id="reshadedbd-hue-09" x1="234.066" y1="234.066" x2="203.0" y2="257.904" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#59F04C"/><stop offset="1" stop-color="#4CF067"/></linearGradient>
+<linearGradient id="reshadedbd-hue-10" x1="203.0" y1="257.904" x2="166.823" y2="272.889" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4CF067"/><stop offset="1" stop-color="#4CF090"/></linearGradient>
+<linearGradient id="reshadedbd-hue-11" x1="166.823" y1="272.889" x2="128.0" y2="278.0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4CF090"/><stop offset="1" stop-color="#4CF0BA"/></linearGradient>
+<linearGradient id="reshadedbd-hue-12" x1="128.0" y1="278.0" x2="89.177" y2="272.889" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4CF0BA"/><stop offset="1" stop-color="#4CF0E3"/></linearGradient>
+<linearGradient id="reshadedbd-hue-13" x1="89.177" y1="272.889" x2="53.0" y2="257.904" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4CF0E3"/><stop offset="1" stop-color="#4CD5F0"/></linearGradient>
+<linearGradient id="reshadedbd-hue-14" x1="53.0" y1="257.904" x2="21.934" y2="234.066" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4CD5F0"/><stop offset="1" stop-color="#4CACF0"/></linearGradient>
+<linearGradient id="reshadedbd-hue-15" x1="21.934" y1="234.066" x2="-1.904" y2="203.0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4CACF0"/><stop offset="1" stop-color="#4C83F0"/></linearGradient>
+<linearGradient id="reshadedbd-hue-16" x1="-1.904" y1="203.0" x2="-16.889" y2="166.823" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4C83F0"/><stop offset="1" stop-color="#4C59F0"/></linearGradient>
+<linearGradient id="reshadedbd-hue-17" x1="-16.889" y1="166.823" x2="-22.0" y2="128.0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4C59F0"/><stop offset="1" stop-color="#674CF0"/></linearGradient>
+<linearGradient id="reshadedbd-hue-18" x1="-22.0" y1="128.0" x2="-16.889" y2="89.177" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#674CF0"/><stop offset="1" stop-color="#904CF0"/></linearGradient>
+<linearGradient id="reshadedbd-hue-19" x1="-16.889" y1="89.177" x2="-1.904" y2="53.0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#904CF0"/><stop offset="1" stop-color="#BA4CF0"/></linearGradient>
+<linearGradient id="reshadedbd-hue-20" x1="-1.904" y1="53.0" x2="21.934" y2="21.934" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#BA4CF0"/><stop offset="1" stop-color="#E34CF0"/></linearGradient>
+<linearGradient id="reshadedbd-hue-21" x1="21.934" y1="21.934" x2="53.0" y2="-1.904" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#E34CF0"/><stop offset="1" stop-color="#F04CD5"/></linearGradient>
+<linearGradient id="reshadedbd-hue-22" x1="53.0" y1="-1.904" x2="89.177" y2="-16.889" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F04CD5"/><stop offset="1" stop-color="#F04CAC"/></linearGradient>
+<linearGradient id="reshadedbd-hue-23" x1="89.177" y1="-16.889" x2="128.0" y2="-22.0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F04CAC"/><stop offset="1" stop-color="#F04C83"/></linearGradient>
+<g id="reshadedbd-wheel">
+<path d="M128 128L127.346 -21.999L167.455 -16.718Z" fill="url(#reshadedbd-hue-00)"/>
+<path d="M128 128L166.19 -17.057L203.566 -1.575Z" fill="url(#reshadedbd-hue-01)"/>
+<path d="M128 128L202.432 -2.23L234.528 22.398Z" fill="url(#reshadedbd-hue-02)"/>
+<path d="M128 128L233.602 21.472L258.23 53.568Z" fill="url(#reshadedbd-hue-03)"/>
+<path d="M128 128L257.575 52.434L273.057 89.81Z" fill="url(#reshadedbd-hue-04)"/>
+<path d="M128 128L272.718 88.545L277.999 128.654Z" fill="url(#reshadedbd-hue-05)"/>
+<path d="M128 128L277.999 127.346L272.718 167.455Z" fill="url(#reshadedbd-hue-06)"/>
+<path d="M128 128L273.057 166.19L257.575 203.566Z" fill="url(#reshadedbd-hue-07)"/>
+<path d="M128 128L258.23 202.432L233.602 234.528Z" fill="url(#reshadedbd-hue-08)"/>
+<path d="M128 128L234.528 233.602L202.432 258.23Z" fill="url(#reshadedbd-hue-09)"/>
+<path d="M128 128L203.566 257.575L166.19 273.057Z" fill="url(#reshadedbd-hue-10)"/>
+<path d="M128 128L167.455 272.718L127.346 277.999Z" fill="url(#reshadedbd-hue-11)"/>
+<path d="M128 128L128.654 277.999L88.545 272.718Z" fill="url(#reshadedbd-hue-12)"/>
+<path d="M128 128L89.81 273.057L52.434 257.575Z" fill="url(#reshadedbd-hue-13)"/>
+<path d="M128 128L53.568 258.23L21.472 233.602Z" fill="url(#reshadedbd-hue-14)"/>
+<path d="M128 128L22.398 234.528L-2.23 202.432Z" fill="url(#reshadedbd-hue-15)"/>
+<path d="M128 128L-1.575 203.566L-17.057 166.19Z" fill="url(#reshadedbd-hue-16)"/>
+<path d="M128 128L-16.718 167.455L-21.999 127.346Z" fill="url(#reshadedbd-hue-17)"/>
+<path d="M128 128L-21.999 128.654L-16.718 88.545Z" fill="url(#reshadedbd-hue-18)"/>
+<path d="M128 128L-17.057 89.81L-1.575 52.434Z" fill="url(#reshadedbd-hue-19)"/>
+<path d="M128 128L-2.23 53.568L22.398 21.472Z" fill="url(#reshadedbd-hue-20)"/>
+<path d="M128 128L21.472 22.398L53.568 -2.23Z" fill="url(#reshadedbd-hue-21)"/>
+<path d="M128 128L52.434 -1.575L89.81 -17.057Z" fill="url(#reshadedbd-hue-22)"/>
+<path d="M128 128L88.545 -16.718L128.654 -21.999Z" fill="url(#reshadedbd-hue-23)"/>
+</g>
+<!-- The artwork is its own mask: the wheel shows through the light parts and the dark core hides it. -->
+<mask id="reshadedbd-light" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><use href="#reshadedbd-art"/></mask>
+</defs><g id="reshadedbd-art"><g transform="translate(128 128)"><g id="eclipse-compact-mark-layer" data-part="mark"><g id="eclipse-compact-back-layer" data-part="orbits-back"><g transform="rotate(-20)" fill="none" stroke-linecap="round"><path d="M-110 0 A110 32.5 0 0 1 110 0" stroke="url(#eclipse-compact-orbit)" stroke-width="10.8" opacity="1" pathLength="1000" stroke-dasharray="1000 1000" stroke-dashoffset="0" data-part="orbit-1-back"/></g><g transform="rotate(40)" fill="none" stroke-linecap="round"><path d="M-105 0 A105 37.5 0 0 1 105 0" stroke="url(#eclipse-compact-orbit)" stroke-width="10.8" opacity="1" pathLength="1000" stroke-dasharray="1000 1000" stroke-dashoffset="0" data-part="orbit-2-back"/></g><g transform="rotate(100)" fill="none" stroke-linecap="round"><path d="M-100 0 A100 42.5 0 0 1 100 0" stroke="url(#eclipse-compact-orbit)" stroke-width="10.8" opacity="1" pathLength="1000" stroke-dasharray="1000 1000" stroke-dashoffset="0" data-part="orbit-3-back"/></g></g><g id="eclipse-compact-core-layer" data-part="core"><circle r="49" fill="#0B0D1A"/><path d="M-39.932 30.091 A50 50 0 1 1 12.941 48.296" fill="none" stroke="url(#eclipse-compact-rim)" stroke-width="7" stroke-linecap="round" pathLength="1000" stroke-dasharray="1000 1000" stroke-dashoffset="0" data-part="crescent"/></g><g id="eclipse-compact-front-layer" data-part="orbits-front"><g transform="rotate(-20)" fill="none" stroke-linecap="round"><path d="M110 0 A110 32.5 0 0 1 -110 0" stroke="#0B0D1A" stroke-width="13.8" opacity=".85" pathLength="1000" stroke-dasharray="1000 1000" stroke-dashoffset="0" clip-path="url(#eclipse-compact-depth-clip)"/><path d="M110 0 A110 32.5 0 0 1 -110 0" stroke="url(#eclipse-compact-orbit)" stroke-width="10.8" opacity="1" pathLength="1000" stroke-dasharray="1000 1000" stroke-dashoffset="0" data-part="orbit-1-front"/></g><g transform="rotate(40)" fill="none" stroke-linecap="round"><path d="M105 0 A105 37.5 0 0 1 -105 0" stroke="#0B0D1A" stroke-width="13.8" opacity=".85" pathLength="1000" stroke-dasharray="1000 1000" stroke-dashoffset="0" clip-path="url(#eclipse-compact-depth-clip)"/><path d="M105 0 A105 37.5 0 0 1 -105 0" stroke="url(#eclipse-compact-orbit)" stroke-width="10.8" opacity="1" pathLength="1000" stroke-dasharray="1000 1000" stroke-dashoffset="0" data-part="orbit-2-front"/></g><g transform="rotate(100)" fill="none" stroke-linecap="round"><path d="M100 0 A100 42.5 0 0 1 -100 0" stroke="#0B0D1A" stroke-width="13.8" opacity=".85" pathLength="1000" stroke-dasharray="1000 1000" stroke-dashoffset="0" clip-path="url(#eclipse-compact-depth-clip)"/><path d="M100 0 A100 42.5 0 0 1 -100 0" stroke="url(#eclipse-compact-orbit)" stroke-width="10.8" opacity="1" pathLength="1000" stroke-dasharray="1000 1000" stroke-dashoffset="0" data-part="orbit-3-front"/></g></g></g></g></g>
+<!-- Colour strength: 0 shows the original Eclipse palette, 1 shows the pure wheel. -->
+<use href="#reshadedbd-wheel" mask="url(#reshadedbd-light)" opacity="1.0"/>
+</svg>

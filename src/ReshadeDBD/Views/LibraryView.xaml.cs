@@ -1,24 +1,32 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Microsoft.Win32;
-using ReshadeDBD.Library;
+using ReshadeDBD.Controls;
 using ReshadeDBD.Integration;
+using ReshadeDBD.Library;
+using ReshadeDBD.Selector;
 using ReshadeDBD.Storage;
 
 namespace ReshadeDBD.Views;
 
 public partial class LibraryView : UserControl
 {
+    public sealed record PackEntry(Pack Pack, string Initials, string Count);
+    public sealed record PresetEntry(Preset Preset, string Title, string Detail, string? Photo, string Initial, Visibility StartupVisibility);
+
     public static readonly DependencyProperty AuditProperty = DependencyProperty.Register(nameof(Audit), typeof(EffectAudit), typeof(LibraryView));
     public EffectAudit? Audit { get => (EffectAudit?)GetValue(AuditProperty); private set => SetValue(AuditProperty, value); }
 
     private MainWindow shell = null!;
     private PresetLibrary library = null!;
+    private readonly DispatcherTimer messageTimer = new() { Interval = TimeSpan.FromSeconds(6) };
     private bool syncing;
     private int photo;
-    public Preset? Selected => PresetList.SelectedItem as Preset;
+    public Preset? Selected => (PresetList.SelectedItem as PresetEntry)?.Preset;
     public Realm? SceneMap => RealmBox.SelectedItem as Realm;
     public FrameworkElement[] TourTargets => [PackList, ImportButton, PreviewButton, SettingsButton];
 
@@ -28,8 +36,10 @@ public partial class LibraryView : UserControl
         IsVisibleChanged += (_, _) =>
         {
             if (IsVisible) ShowPhoto();
-            else Scene.Fill = null;
+            else Scene.Background = null;
         };
+        messageTimer.Tick += (_, _) => Message.Close();
+        Message.Closed += messageTimer.Stop;
     }
 
     public void Connect(MainWindow window)
@@ -37,12 +47,10 @@ public partial class LibraryView : UserControl
         shell = window;
         library = window.Library;
         RealmBox.ItemsSource = library.Maps;
+        SelectorNav.SetValue(Ui.HintProperty, shell.Settings.Current.Selector.Shortcut.ShortLabel);
         RefreshPacks();
-        var menu = new ContextMenu();
-        var rename = new MenuItem { Header = "Rename pack" };
-        rename.Click += RenameClick;
-        menu.Items.Add(rename);
-        PackList.ContextMenu = menu;
+        PackList.ContextMenu = PackMenu();
+        PackList.ContextMenuOpening += (_, _) => PackList.ContextMenu = PackMenu();
         PackList.PreviewMouseRightButtonDown += (_, args) =>
         {
             if (ItemsControl.ContainerFromElement(PackList, args.OriginalSource as DependencyObject) is ListBoxItem item)
@@ -50,17 +58,60 @@ public partial class LibraryView : UserControl
         };
     }
 
+    // Shows a message above the presets. Confirmations fade on their own; problems stay until dismissed.
+    public void Show(Severity severity, string title, string message = "")
+    {
+        messageTimer.Stop();
+        Message.Show(severity, title, message);
+        if (severity is Severity.Success or Severity.Info) messageTimer.Start();
+    }
+
     public void Reload() => RefreshPacks();
 
+    // The catalog changes when files change on disk, so the search text and selection are kept.
     public void CatalogChanged()
     {
         Audit = shell.Audit;
-        PackCount.Text = $"{library.Presets(library.Active).Length} presets";
+        ListPacks();
+        PackTitle.Text = library.Active.Name;
         RefreshPresets();
+    }
+
+    public void ShortcutChanged() => SelectorNav.SetValue(Ui.HintProperty, shell.Settings.Current.Selector.Shortcut.ShortLabel);
+
+    private ContextMenu PackMenu()
+    {
+        var menu = new ContextMenu();
+        menu.Items.Add(MenuEntry("Rename pack", "IconRename", RenameClick));
+        menu.Items.Add(MenuEntry("Add presets", "IconFilePlus", AddPresets));
+        menu.Items.Add(MenuEntry("Show files", "IconFolder", ShowFiles));
+        menu.Items.Add(new Separator());
+        // Opening the effect files installs what is missing, so the entry says so.
+        var install = shell.Game?.Configured == true && shell.Audit.ForPack(library.Active.Id).Missing.Length > 0;
+        menu.Items.Add(MenuEntry(install ? "Install missing effects" : "Effect files", install ? "IconDownload" : "IconLibrary", PackEffects));
+        return menu;
+    }
+
+    private MenuItem MenuEntry(string header, string icon, RoutedEventHandler click)
+    {
+        var item = new MenuItem { Header = header };
+        Ui.SetIcon(item, (Geometry)FindResource(icon));
+        item.Click += click;
+        return item;
+    }
+
+    private void PackMenuClick(object sender, RoutedEventArgs e)
+    {
+        var menu = PackMenu();
+        menu.PlacementTarget = PackMenuButton;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
     }
 
     private void PackEffects(object sender, RoutedEventArgs e) => shell.ReviewEffects(true);
     private void PresetEffects(object sender, RoutedEventArgs e) => shell.ReviewEffects(false);
+    private void ShowFiles(object sender, RoutedEventArgs e) =>
+        shell.Guard(() => Process.Start(new ProcessStartInfo(library.Folder(library.Active)) { UseShellExecute = true }));
 
     private async void AddPresets(object sender, RoutedEventArgs e)
     {
@@ -71,6 +122,7 @@ public partial class LibraryView : UserControl
         {
             await library.AddFilesAsync(pack, dialog.FileNames);
             await shell.CheckGameAsync();
+            Show(Severity.Success, $"Added {dialog.FileNames.Length} {(dialog.FileNames.Length == 1 ? "preset" : "presets")} to {pack.Name}");
         }
         catch (Exception ex) { shell.Report(ex.Message); }
     }
@@ -79,18 +131,32 @@ public partial class LibraryView : UserControl
 
     private void RefreshPacks()
     {
-        syncing = true;
-        PackList.ItemsSource = library.Packs;
-        PackList.SelectedItem = library.Active;
-        syncing = false;
+        ListPacks();
         LoadPack();
+    }
+
+    private void ListPacks()
+    {
+        syncing = true;
+        var entries = library.Packs.Select(p => new PackEntry(p, Initials(p.Name), Count(library.Presets(p).Length))).ToArray();
+        PackList.ItemsSource = entries;
+        PackList.SelectedItem = entries.FirstOrDefault(e => e.Pack.Id == library.Active.Id);
+        syncing = false;
+    }
+
+    private static string Count(int presets) => presets == 1 ? "1 preset" : $"{presets} presets";
+
+    private static string Initials(string name)
+    {
+        var words = name.Split([' ', '_', '-', '.'], StringSplitOptions.RemoveEmptyEntries);
+        var letters = words.Length > 1 ? $"{words[0][0]}{words[1][0]}" : name.Length > 1 ? name[..2] : name;
+        return letters.ToUpperInvariant();
     }
 
     private void LoadPack()
     {
         var pack = library.Active;
         PackTitle.Text = pack.Name;
-        PackCount.Text = $"{library.Presets(pack).Length} presets";
         syncing = true;
         Search.Clear();
         syncing = false;
@@ -100,21 +166,42 @@ public partial class LibraryView : UserControl
     private void RefreshPresets()
     {
         var pack = library.Active;
-        var list = PresetLibrary.Search(library.Presets(pack), Search.Text).ToArray();
+        var all = library.Presets(pack);
+        var index = new SelectorIndex(library, pack);
+        var matches = PresetLibrary.Search(all, Search.Text).ToHashSet();
+        var startup = shell.Integration?.StartupPath;
+        var entries = index.Presets.Where(r => matches.Contains(r.Preset)).Select(r => new PresetEntry(r.Preset, r.Title, Describe(r, index.Fallback),
+            r.Photo, r.Initial, IsStartup(r.Preset, startup) ? Visibility.Visible : Visibility.Collapsed)).ToArray();
+        var fallback = index.Fallback?.Name;
+        PackCount.Text = Count(all.Length) + (fallback == null ? "" : "  ·  Default " + fallback);
         syncing = true;
-        PresetList.ItemsSource = list;
-        PresetList.SelectedItem = list.FirstOrDefault(p => p.RelativePath == pack.Selection) ?? list.FirstOrDefault();
+        PresetList.ItemsSource = entries;
+        PresetList.SelectedItem = entries.FirstOrDefault(p => p.Preset.RelativePath == pack.Selection) ?? entries.FirstOrDefault();
         syncing = false;
-        NoMatches.Visibility = list.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        Detail.Visibility = list.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        NoMatchesText.Text = all.Length == 0 ? "No presets in this pack" : "No presets match \"" + Search.Text.Trim() + "\"";
+        NoMatches.Visibility = entries.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        Detail.Visibility = entries.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        EmptyPack.Visibility = all.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         ShowSelection();
+        RefreshStatus();
     }
+
+    // The map a preset is known by, or where it sits when no map matches it.
+    private static string Describe(SelectorResult result, Preset? fallback)
+    {
+        if (result.Detail != result.Preset.RelativePath) return result.Detail;
+        if (result.Preset == fallback) return "Pack default";
+        return Path.GetDirectoryName(result.Preset.RelativePath) is { Length: > 0 } folder ? folder : "No map";
+    }
+
+    private bool IsStartup(Preset preset, string? startup) => startup != null &&
+        string.Equals(startup, Path.Combine(shell.Settings.Root, "Game presets", library.Active.Id, preset.RelativePath), StringComparison.OrdinalIgnoreCase);
 
     private void PackChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (syncing || PackList.SelectedItem is not Pack pack || library == null)
+        if (syncing || PackList.SelectedItem is not PackEntry entry || library == null)
             return;
-        library.Activate(pack.Id);
+        library.Activate(entry.Pack.Id);
         LoadPack();
     }
     private void SearchChanged(object sender, TextChangedEventArgs e)
@@ -125,7 +212,10 @@ public partial class LibraryView : UserControl
     private void PresetChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!syncing && library != null)
+        {
             ShowSelection();
+            RefreshStatus();
+        }
     }
 
     private void ShowSelection()
@@ -135,42 +225,60 @@ public partial class LibraryView : UserControl
         var prior = library.Active.Selection;
         library.Select(preset);
         PresetTitle.Text = preset.Name;
-        FileLabel.Text = $"Preset file  /  {preset.RelativePath}";
+        FileLabel.Text = library.Active.Name + "  /  " + preset.RelativePath;
         FileLabel.ToolTip = preset.FilePath;
         var saved = library.Maps.FirstOrDefault(m => m.Name == shell.Settings.Current.Realm);
         RealmBox.SelectedItem = prior == preset.RelativePath ? saved ?? preset.Map ?? library.Maps[0] : preset.Map ?? saved ?? library.Maps[0];
-        RefreshStatus();
     }
 
     public void RefreshStatus()
     {
-        Status.Text = shell.ConnectionText;
-        InstallationButton.Content = shell.Game?.State switch
-        {
-            null => "Locate game", ReShadeState.Outdated => "Update ReShade",
-            ReShadeState.Missing or ReShadeState.MissingConfiguration or ReShadeState.UnknownVersion => "Set up ReShade", _ => "Installation"
-        };
-        var ready = shell.Game?.Configured == true;
-        PreviewButton.IsEnabled = LiveButton.IsEnabled = ready && Selected != null;
-        var packMissing = shell.Audit.ForPack(library.Active.Id).Missing.Length > 0;
-        PackEffectsButton.Content = packMissing && ready ? "Install missing pack effects" : "Check pack effects";
-        const string installHelp = "Installs available files from the ReShade catalog and connects their folder to ReShade.";
-        PackEffectsButton.ToolTip = packMissing && ready ? installHelp : "View the effects used by this pack.";
-        var startup = shell.Integration?.StartupPath;
-        var target = Selected == null ? null : Path.Combine(shell.Settings.Root, "Game presets", library.Active.Id, Selected.RelativePath);
-        var pinned = startup != null && string.Equals(startup, target, StringComparison.OrdinalIgnoreCase);
+        var game = shell.Game;
+        var ready = game?.Configured == true;
+        (StatusDot.Fill, StatusTitle.Text, StatusDetail.Text) = shell.DetectionError is { } error
+            ? (Brush("Danger"), "Installation check failed", error)
+            : game == null ? (Brush("Danger"), "Game not found", "Choose the installation folder")
+            : !ready ? (Brush("Warning"), game.State == ReShadeState.Outdated ? "Update ReShade" : "Set up ReShade", game.Store)
+            : (Brush("Success"), "Dead by Daylight", $"{game.Store}  ·  ReShade {game.Version}");
+        InstallationButton.ToolTip = game == null ? "Open the installation settings" : ReShadeCompatibility.Describe(game.State);
+
+        var packReport = shell.Audit.ForPack(library.Active.Id);
+        PackEffectsButton.Visibility = packReport.Missing.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        PackEffectsButton.Content = packReport.Missing.Length == 1 ? "1 missing effect" : $"{packReport.Missing.Length} missing effects";
+        PackEffectsButton.ToolTip = ready ? "Install the missing files from the ReShade catalog" : packReport.Summary;
+
+        LiveButton.IsEnabled = PreviewButton.IsEnabled = ready && Selected != null;
+        var pinned = Selected != null && IsStartup(Selected, shell.Integration?.StartupPath);
         StartupButton.Content = pinned ? "Used at game launch" : "Use at game launch";
+        StartupButton.Foreground = Brush(pinned ? "AccentText" : "Muted");
         StartupButton.IsEnabled = !pinned && ready && Selected != null;
-        if (Selected is not { } p)
+        StartupButton.ToolTip = pinned ? "Change it in Settings, Installation" : "Start Dead by Daylight with this preset";
+
+        SetupNotice.Visibility = ready ? Visibility.Collapsed : Visibility.Visible;
+        if (!ready)
+            SetupNotice.Show(Severity.Info, game == null ? "Locate Dead by Daylight to use your presets" : "Set up ReShade to apply and preview presets",
+                game == null ? "Choose the game folder from your Steam or Epic library." : ReShadeCompatibility.Describe(game.State));
+
+        if (Selected is not { } preset)
             return;
-        var report = shell.Audit.For(p);
-        EffectsLabel.Text = report.Summary + (report.Missing.Length == 0 ? "" : " You can still apply this preset.") +
-            (report.Unqualified.Length == 0 ? "" : " Some techniques need runtime verification.");
-        var canInstall = report.Missing.Length > 0 && ready;
-        PresetEffectsButton.Visibility = canInstall || report.Unqualified.Length > 0 || report.Unreadable.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        PresetEffectsButton.Content = canInstall ? "Install missing effects" : "View effect details";
-        PresetEffectsButton.ToolTip = canInstall ? installHelp : report.Summary;
+        var report = shell.Audit.For(preset);
+        var missing = report.Missing.Length;
+        var attention = missing > 0 || report.Unqualified.Length > 0 || report.Unreadable.Length > 0;
+        EffectsNotice.Visibility = attention && report.Checked ? Visibility.Visible : Visibility.Collapsed;
+        EffectsReady.Visibility = !attention && report.Checked && report.Required.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        EffectsReadyText.Text = report.Required.Length == 1 ? "Its effect file is installed" : $"All {report.Required.Length} effect files are installed";
+        if (!attention) return;
+        if (missing > 0)
+            EffectsNotice.Show(Severity.Warning, missing == 1 ? "1 effect file is missing" : $"{missing} effect files are missing",
+                string.Join(", ", report.Missing) + ". The preset still runs without them.");
+        else
+            EffectsNotice.Show(Severity.Info, report.Unreadable.Length > 0 ? "Some effect files could not be read" : "Some techniques are matched by name",
+                report.Summary);
+        PresetEffectsButton.Content = missing > 0 && ready ? "Install" : "Details";
+        PresetEffectsButton.ToolTip = missing > 0 && ready ? "Install the missing files from the ReShade catalog" : "Review the effect files";
     }
+
+    private Brush Brush(string key) => (Brush)FindResource(key);
 
     private void RealmChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -183,23 +291,23 @@ public partial class LibraryView : UserControl
 
     private void ShowPhoto()
     {
-        if (!IsVisible || SceneMap is not { } map)
+        if (!IsVisible || SceneMap is not { } map || map.Images.Length == 0)
             return;
         photo = (photo + map.Images.Length) % map.Images.Length;
         var bitmap = new BitmapImage();
         bitmap.BeginInit();
         bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.DecodePixelWidth = 1000;
+        bitmap.DecodePixelWidth = 1280;
         bitmap.UriSource = new Uri(map.Images[photo]);
         bitmap.EndInit();
         bitmap.Freeze();
-        Scene.Fill = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
+        Scene.Background = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
         PhotoCount.Text = $"{photo + 1} / {map.Images.Length}";
     }
-    private void SceneSized(object sender, SizeChangedEventArgs e)
+    private void StageSized(object sender, SizeChangedEventArgs e)
     {
         if (e.WidthChanged && e.NewSize.Width > 0)
-            Scene.Height = Math.Clamp(e.NewSize.Width * 9 / 16, 120, 420);
+            Stage.Height = Math.Clamp(Math.Round(e.NewSize.Width * 9 / 16), 160, 480);
     }
     private void PreviousPhoto(object sender, RoutedEventArgs e)
     {
@@ -220,7 +328,7 @@ public partial class LibraryView : UserControl
     {
         if (Selected == null) return;
         try { await shell.SwitchPresetAsync(Selected, 0, System.Windows.Input.ModifierKeys.None); }
-        catch (Exception ex) { shell.SetSelectorStatus(ex.Message, !shell.IsVisible); }
+        catch (Exception ex) { shell.Report(ex.Message); }
     }
     private void StartupClick(object sender, RoutedEventArgs e)
     {
@@ -230,7 +338,7 @@ public partial class LibraryView : UserControl
     private void GameClick(object sender, RoutedEventArgs e) => shell.OpenSettings(1);
     private void RenameClick(object sender, RoutedEventArgs e)
     {
-        var name = InputDialog.Ask(shell, "Rename pack", "Pack name", library.Active.Name);
+        var name = Dialog.Ask(shell, "Rename pack", "Pack name", library.Active.Name);
         if (name == null)
             return;
         shell.Guard(() => { library.Rename(library.Active.Id, name); RefreshPacks(); });
@@ -247,7 +355,7 @@ public partial class LibraryView : UserControl
             var pack = await library.ImportAsync(picker.FolderName);
             RefreshPacks();
             await shell.CheckGameAsync();
-            Status.Text = $"Imported {library.Presets(pack).Length} presets into {pack.Name}.";
+            Show(Severity.Success, $"Imported {Count(library.Presets(pack).Length)} into {pack.Name}", "The original files and folders are kept.");
         }
         catch (Exception ex) { shell.Report(ex.Message); }
         finally { ImportButton.IsEnabled = true; }

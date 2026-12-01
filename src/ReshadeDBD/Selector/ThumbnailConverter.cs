@@ -5,19 +5,25 @@ using ReshadeDBD.Library;
 
 namespace ReshadeDBD.Selector;
 
-public sealed class ThumbnailConverter : IMultiValueConverter
+// Turns a photo path into a small cached thumbnail. The multi-value form also takes a switch that hides thumbnails.
+public sealed class ThumbnailConverter : IMultiValueConverter, IValueConverter
 {
     private readonly Dictionary<string, BitmapImage> images = new(StringComparer.OrdinalIgnoreCase);
     private readonly Queue<string> order = new();
 
-    public object? Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    public object? Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
+        values is [string path, true] ? Load(path) : null;
+
+    public object? Convert(object? value, Type targetType, object parameter, CultureInfo culture) =>
+        value is string path ? Load(path) : null;
+
+    private BitmapImage? Load(string path)
     {
-        if (values is not [string path, true]) return null;
         if (images.TryGetValue(path, out var cached)) return cached;
         try
         {
             var image = MapThumbnail.Load(path);
-            if (order.Count >= 48) images.Remove(order.Dequeue());
+            if (order.Count >= 64) images.Remove(order.Dequeue());
             images[path] = image;
             order.Enqueue(path);
             return image;
@@ -26,4 +32,5 @@ public sealed class ThumbnailConverter : IMultiValueConverter
     }
 
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
+    public object ConvertBack(object? value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }

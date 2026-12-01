@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:wfi="clr-namespace:System.Windows.Forms.Integration;assembly=WindowsFormsIntegration" x:Class="ReshadeDBD.Preview.PreviewWindow" Title="Map preview | ReshadeDBD" Width="1120" Height="730" MinWidth="660" MinHeight="460" WindowStartupLocation="Manual">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:wfi="clr-namespace:System.Windows.Forms.Integration;assembly=WindowsFormsIntegration" xmlns:ui="clr-namespace:ReshadeDBD.Controls" x:Class="ReshadeDBD.Preview.PreviewWindow" Title="Map preview | ReshadeDBD" Width="1120" Height="730" MinWidth="760" MinHeight="480" WindowStartupLocation="Manual">
   <Window.Style>
     <StaticResource ResourceKey="{x:Type Window}"/>
   </Window.Style>
@@ -10,19 +10,23 @@
     <Grid x:Name="Stage" Background="{StaticResource Ground}" SizeChanged="StageSizeChanged">
       <wfi:WindowsFormsHost x:Name="Surface" HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False"/>
     </Grid>
-    <Border x:Name="Toolbar" Grid.Row="1" Background="{StaticResource Chrome}" Padding="16,12">
+    <Border x:Name="Toolbar" Grid.Row="1" Background="{StaticResource Chrome}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,10">
       <Border.LayoutTransform>
         <ScaleTransform x:Name="ToolbarScale"/>
       </Border.LayoutTransform>
-      <WrapPanel VerticalAlignment="Center">
-        <ComboBox x:Name="MapBox" Width="160" Margin="0,0,8,0" SelectionChanged="MapChanged" AutomationProperties.Name="Preview map"/>
-        <Button Content="Previous photo" Click="PreviousPhoto" ToolTip="Left arrow"/>
-        <TextBlock x:Name="Count" Margin="8,0"/>
-        <Button Content="Next photo" Click="NextPhoto" ToolTip="Right arrow"/>
-        <ComboBox x:Name="PresetBox" Width="175" Margin="12,0,8,0" SelectionChanged="PresetChanged" AutomationProperties.Name="Preview preset"/>
-        <Button x:Name="CompareButton" Content="Show original" Click="Compare" Margin="0,0,8,0"/>
-        <Button Content="Full screen" Click="Fullscreen" ToolTip="F11. Escape returns to the window."/>
-      </WrapPanel>
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="CompareButton" Content="Show original" ui:Ui.Icon="{StaticResource IconEyeOff}" Click="Compare" Margin="12,0,8,0" ToolTip="Compare with the photo without effects (Space)"/>
+          <Button Style="{StaticResource Square}" ui:Ui.Icon="{StaticResource IconFullscreen}" Click="Fullscreen" ToolTip="Full screen (F11). Escape returns to the window." AutomationProperties.Name="Full screen"/>
+        </StackPanel>
+        <WrapPanel VerticalAlignment="Center">
+          <ComboBox x:Name="MapBox" Width="200" ui:Ui.Icon="{StaticResource IconMap}" SelectionChanged="MapChanged" AutomationProperties.Name="Preview map"/>
+          <Button Style="{StaticResource Square}" ui:Ui.Icon="{StaticResource IconChevronLeft}" Click="PreviousPhoto" Margin="8,0,0,0" ToolTip="Previous photo (Left arrow)" AutomationProperties.Name="Previous photo"/>
+          <TextBlock x:Name="Count" Width="54" TextAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="{StaticResource CaptionSize}"/>
+          <Button Style="{StaticResource Square}" ui:Ui.Icon="{StaticResource IconChevronRight}" Click="NextPhoto" ToolTip="Next photo (Right arrow)" AutomationProperties.Name="Next photo"/>
+          <ComboBox x:Name="PresetBox" Width="230" Margin="16,0,0,0" ui:Ui.Icon="{StaticResource IconFile}" SelectionChanged="PresetChanged" ToolTip="Preset (Page Up and Page Down)" AutomationProperties.Name="Preview preset"/>
+        </WrapPanel>
+      </DockPanel>
     </Border>
   </Grid>
 </Window>

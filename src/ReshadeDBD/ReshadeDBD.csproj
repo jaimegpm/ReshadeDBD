@@ -7,11 +7,14 @@
     <StartupObject>ReshadeDBD.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationIcon>Theme\Brand\ReshadeDBD.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.4.1" />
     <PackageReference Include="Velopack" Version="1.2.161" />
     <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
     <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Resource Include="Theme\Brand\*.png;Theme\Brand\*.ico" />
     <Content Include="Preview\ReShade.ini" Link="ReShade.ini" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using ReshadeDBD.Controls;
 using ReshadeDBD.Integration;
 using ReshadeDBD.Integration.Effects;
 using ReshadeDBD.Library;
@@ -47,10 +48,10 @@ public partial class EffectDetailsWindow : Window
     private void Refresh()
     {
         var report = Report;
-        Summary.Text = (preset == null ? "Pack" : "Preset") + "   /   " + report.Summary;
+        Summary.Text = (preset == null ? "Pack" : "Preset") + "  ·  " + report.Summary;
         var missing = report.Missing;
-        Missing.Visibility = MissingTitle.Visibility = missing.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        Missing.Text = string.Join(Environment.NewLine, missing);
+        MissingCard.Visibility = MissingTitle.Visibility = missing.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Missing.ItemsSource = missing;
         var outside = result != null && missing.Length > 0 && missing.All(n => result.Unlisted.Contains(n, StringComparer.OrdinalIgnoreCase));
         MissingTitle.Text = outside ? "Outside the ReShade catalog" : "Missing effect files";
         var notes = new List<string>();
@@ -64,10 +65,11 @@ public partial class EffectDetailsWindow : Window
         if (report.Unqualified.Length > 0) notes.Add("ReShade resolves these techniques by name: " + string.Join(", ", report.Unqualified));
         if (report.Unreadable.Length > 0) notes.Add("Could not read: " + string.Join(", ", report.Unreadable));
         Notes.Text = string.Join(Environment.NewLine, notes);
+        Notes.Visibility = notes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         Guidance.Text = outside ? "You can keep using the installed effects. For these exact files, check with the preset author."
             : missing.Length > 0 ? "Presets can use the installed effects immediately."
             : report.Checked ? "ReShade compiles these files when you apply or preview a preset." : "Choose the game and check ReShade under Installation.";
-        Recheck.Content = outside ? "Check catalog again" : CanInstall ? "Install missing effects" : "Check again";
+        Recheck.Content = outside ? "Check catalog again" : CanInstall ? "Install missing files" : "Check again";
     }
 
     private async Task InstallAsync()
@@ -79,23 +81,32 @@ public partial class EffectDetailsWindow : Window
         Recheck.IsEnabled = false;
         CloseButton.Content = "Cancel";
         result = null;
+        Result.Visibility = Visibility.Collapsed;
+        Progress.Visibility = Visibility.Visible;
         Status.Text = "Checking effect files...";
         var progress = new Progress<string>(text => { if (operation == cancellation) Status.Text = text; });
         try
         {
             result = await Task.Run(() => EffectInstaller.Official.InstallAsync(game, shell.Settings.Root, missing, progress, cancellation.Token));
             await shell.CheckGameAsync();
-            Status.Text = result.Installed > 0
-                ? $"{result.Installed} missing effect {(result.Installed == 1 ? "file" : "files")} installed."
-                : result.Unlisted.Length + result.Ambiguous.Length + result.Unavailable.Length > 0
-                    ? "No matching files were available to install." : "The effect files are already installed.";
+            if (result.Installed > 0)
+                Result.Show(Severity.Success, $"{result.Installed} missing effect {(result.Installed == 1 ? "file" : "files")} installed");
+            else if (result.Unlisted.Length + result.Ambiguous.Length + result.Unavailable.Length > 0)
+                Result.Show(Severity.Warning, "No matching files were available to install");
+            else
+                Result.Show(Severity.Success, "The effect files are already installed");
         }
-        catch (OperationCanceledException) { Status.Text = cancellation.IsCancellationRequested ? "Installation canceled." : "The download timed out. Try again."; }
-        catch (HttpRequestException ex) { Status.Text = "Could not download from ReShade or the package publisher. " + ex.Message; }
-        catch (UnauthorizedAccessException) { Status.Text = "Windows denied access. Check write access to the ReShade configuration and your app data, then try again."; }
-        catch (Exception ex) { Status.Text = ex.Message; }
+        catch (OperationCanceledException)
+        {
+            Result.Show(cancellation.IsCancellationRequested ? Severity.Info : Severity.Warning,
+                cancellation.IsCancellationRequested ? "Installation canceled" : "The download timed out", cancellation.IsCancellationRequested ? "" : "Try again in a moment.");
+        }
+        catch (HttpRequestException ex) { Result.Show(Severity.Error, "Could not download from ReShade or the package publisher", ex.Message); }
+        catch (UnauthorizedAccessException) { Result.Show(Severity.Error, "Windows denied access", "Check write access to the ReShade configuration and your app data, then try again."); }
+        catch (Exception ex) { Result.Show(Severity.Error, "The installation stopped", ex.Message); }
         finally
         {
+            Progress.Visibility = Visibility.Collapsed;
             operation = null;
             CloseButton.Content = "Close";
             Recheck.IsEnabled = true;

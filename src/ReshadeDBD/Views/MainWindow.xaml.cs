@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using ReshadeDBD.Controls;
 using ReshadeDBD.Selector;
 using ReshadeDBD.Integration;
 using ReshadeDBD.Library;
@@ -20,7 +22,7 @@ public partial class MainWindow : Window
     public string UpdateStatus { get; private set; } = "Checking for updates...";
     public EffectAudit Audit { get; private set; } = new();
     public event Action? AuditUpdated;
-    public string ConnectionText { get; private set; } = "Looking for Dead by Daylight...";
+    public string? DetectionError { get; private set; }
     private readonly SemaphoreSlim auditGate = new(1, 1);
     private readonly EffectFileMonitor monitor;
     private readonly HashSet<string> changedPresets = new(StringComparer.OrdinalIgnoreCase);
@@ -57,7 +59,7 @@ public partial class MainWindow : Window
             shortcut = new GlobalShortcut((HwndSource)PresentationSource.FromVisual(this)!, () => OpenSelector(false, Settings.Current.Selector.Shortcut.Modifiers));
             RestoreShortcut();
         };
-        tray = new TrayIcon(ShowLibraryWindow, () => OpenSelector(), () => { ShowLibraryWindow(); OpenSettings(); }, Exit);
+        tray = new TrayIcon(ShowLibraryWindow, () => OpenSelector(), () => Settings.Current.Selector.Shortcut.ShortLabel, Exit);
         Application.Current.SessionEnding += (_, _) => { exiting = true; preferences.Save(); _ = viewer.CloseAsync(); };
         Loaded += async (_, _) =>
         {
@@ -129,8 +131,7 @@ public partial class MainWindow : Window
             Library.UseCatalog(result.catalog);
             if (Game != null && Game.Root != Settings.Current.GameFolder)
                 Settings.Change(s => s with { GameFolder = Game.Root });
-            ConnectionText = Game == null ? "Game not found. Choose an installation." : Game.Configured ?
-                $"{Game.Store}   /   ReShade {Game.Version}" : ReShadeCompatibility.Describe(Game.State);
+            DetectionError = null;
             monitor.Observe(Library.ManagedRoot, Game, Integration);
             LibraryPage.CatalogChanged();
             AuditUpdated?.Invoke();
@@ -138,7 +139,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             if (request != detection || exiting) return;
-            ConnectionText = "Could not check the installation: " + ex.Message;
+            DetectionError = ex.Message;
         }
         finally { auditGate.Release(); }
         LibraryPage.RefreshStatus();
@@ -169,7 +170,7 @@ public partial class MainWindow : Window
             await LivePresetSwitch.ApplyAsync(game, preset, slots, target, opener);
             ForegroundWindow.FinishGameActivation(target, game);
             var missing = Audit.For(preset).Missing.Length;
-            SetSelectorStatus("Applied " + preset.Name + (missing == 0 ? "." : $" with {missing} missing effect files."));
+            Announce(Severity.Success, preset.Name + " applied", missing == 0 ? "" : $"{missing} effect {(missing == 1 ? "file is" : "files are")} missing, the others are active.");
         }
         finally { switching = false; }
     }
@@ -178,14 +179,14 @@ public partial class MainWindow : Window
     {
         if (Game?.Configured != true || Integration == null)
             return;
-        if (MessageBox.Show(this, $"Always start Dead by Daylight with {preset.Name}? You can switch presets during play. ReShade will keep this startup default.", "Change startup preset", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (!Dialog.Confirm(this, "Use at game launch", $"Start Dead by Daylight with {preset.Name}? You can still switch presets during play, and ReShade keeps this choice for every launch.", "Use preset"))
             return;
         Guard(() =>
         {
             Integration.SetStartupDefault(preset, Library.Active, Settings.Root);
             Integration = new ReShadeInstallation(Game!);
-            ConnectionText = $"Startup preset: {preset.Name}";
-            LibraryPage.RefreshStatus();
+            LibraryPage.CatalogChanged();
+            Announce(Severity.Success, preset.Name + " will load when the game starts");
             SettingsPage.Refresh();
         });
     }
@@ -217,15 +218,17 @@ public partial class MainWindow : Window
             if (shortcut?.Bind(choice) != true) throw new InvalidOperationException("That shortcut is already in use.");
             Settings.Change(s => s with { Selector = s.Selector with { Shortcut = choice } });
             ShortcutStatus = null;
+            LibraryPage.ShortcutChanged();
         }
         catch (Exception ex) { RestoreShortcut(); ShortcutStatus = ex.Message; }
     }
 
-    public void SetSelectorStatus(string text, bool notify = false)
+    // Shows a message on the visible page. Problems also reach the notification area while the window is hidden.
+    public void Announce(Severity severity, string title, string message = "")
     {
-        ConnectionText = text;
-        LibraryPage.RefreshStatus();
-        if (notify) tray.Notify(text);
+        if (!IsVisible && severity >= Severity.Warning) tray.Notify(message.Length == 0 ? title : title + " " + message);
+        if (SettingsPage.IsVisible) SettingsPage.Show(severity, title, message);
+        else LibraryPage.Show(severity, title, message);
     }
 
     public void LaunchGame() => Guard(() => GameLauncher.Launch(Game ?? throw new InvalidOperationException("Choose your game installation first.")));
@@ -251,6 +254,7 @@ public partial class MainWindow : Window
     }
     public void OpenLibrary()
     {
+        if (SettingsPage.IsVisible) LibraryPage.CatalogChanged();
         SettingsPage.Visibility = Visibility.Collapsed;
         LibraryPage.Visibility = Visibility.Visible;
     }
@@ -275,15 +279,24 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { Report(ex.Message); }
     }
-    public void Report(string message) => MessageBox.Show(this, message, "ReshadeDBD", MessageBoxButton.OK, MessageBoxImage.Information);
+    public void Report(string message) => Announce(Severity.Warning, message);
     public void Zoom(int delta) => preferences.Zoom(delta);
     private void ViewportChanged(object sender, SizeChangedEventArgs e) => FitWorkspace();
+    // The workspace fills the window at the chosen scale. Scroll bars appear only below its minimum size,
+    // and the room they take is subtracted first so they never keep each other visible.
     private void FitWorkspace()
     {
         if (Viewport.ActualWidth <= 0 || Workspace == null)
             return;
-        Workspace.Width = Math.Max(Workspace.MinWidth, Math.Floor(Viewport.ActualWidth / UiScale.ScaleX));
-        Workspace.Height = Math.Max(Workspace.MinHeight, Math.Floor(Viewport.ActualHeight / UiScale.ScaleY));
+        var scale = UiScale.ScaleX;
+        var bar = (double)FindResource(SystemParameters.VerticalScrollBarWidthKey);
+        var tall = Viewport.ActualHeight / scale < Workspace.MinHeight;
+        var wide = (Viewport.ActualWidth - (tall ? bar : 0)) / scale < Workspace.MinWidth;
+        tall = (Viewport.ActualHeight - (wide ? bar : 0)) / scale < Workspace.MinHeight;
+        Viewport.VerticalScrollBarVisibility = tall ? ScrollBarVisibility.Visible : ScrollBarVisibility.Disabled;
+        Viewport.HorizontalScrollBarVisibility = wide ? ScrollBarVisibility.Visible : ScrollBarVisibility.Disabled;
+        Workspace.Width = Math.Max(Workspace.MinWidth, Math.Floor((Viewport.ActualWidth - (tall ? bar : 0)) / scale));
+        Workspace.Height = Math.Max(Workspace.MinHeight, Math.Floor((Viewport.ActualHeight - (wide ? bar : 0)) / scale));
     }
     public void HideToTray()
     {

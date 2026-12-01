@@ -3,69 +3,98 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:s="clr-namespace:ReshadeDBD.Selector"
         xmlns:v="clr-namespace:ReshadeDBD.Views"
-        Title="Quick selector" Width="398" Height="48" WindowStyle="None" ResizeMode="NoResize"
-        WindowStartupLocation="Manual" AllowsTransparency="True" Background="Transparent"
-        ShowInTaskbar="False" Topmost="True" UseLayoutRounding="True" FontFamily="{StaticResource BodyFont}">
+        xmlns:ui="clr-namespace:ReshadeDBD.Controls"
+        Title="Quick selector" Width="460" Height="52" WindowStyle="None" ResizeMode="NoResize"
+        WindowStartupLocation="Manual" AllowsTransparency="True" Background="Transparent" Foreground="{StaticResource Ink}"
+        ShowInTaskbar="False" Topmost="True" UseLayoutRounding="True" FontFamily="{StaticResource BodyFont}" FontSize="{StaticResource BodySize}">
   <Window.Resources>
     <s:ThumbnailConverter x:Key="Thumbnail"/>
+    <BooleanToVisibilityConverter x:Key="Shown"/>
     <Style x:Key="ResultItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-      <Setter Property="Height" Value="48"/>
+      <Setter Property="Height" Value="50"/>
       <Setter Property="Margin" Value="0"/>
-      <Setter Property="Padding" Value="8,3"/>
+      <Setter Property="Padding" Value="12,0,8,0"/>
       <Setter Property="Focusable" Value="False"/>
     </Style>
   </Window.Resources>
   <Grid x:Name="Surface">
     <Grid.RowDefinitions>
-      <RowDefinition x:Name="FirstRow" Height="48"/>
+      <RowDefinition x:Name="FirstRow" Height="52"/>
       <RowDefinition x:Name="SecondRow"/>
     </Grid.RowDefinitions>
-    <Border x:Name="Bar" Background="{StaticResource SelectorGlass}" BorderBrush="{StaticResource SelectorEdge}" BorderThickness="1" CornerRadius="10"
+    <Border x:Name="Bar" Background="{StaticResource Popup}" BorderBrush="{StaticResource StrongLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusOverlay}"
             PreviewMouseLeftButtonDown="StartDrag">
-      <Grid Margin="12,0,9,0">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{StaticResource Subtle}"/>
-        <TextBlock x:Name="Hint" Grid.Column="1" FontSize="15" Foreground="{StaticResource Subtle}" IsHitTestVisible="False"/>
+      <Grid Margin="16,0,10,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <ui:Icon Data="{StaticResource IconSearch}" Size="18" Foreground="{StaticResource Subtle}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Hint" Grid.Column="1" FontSize="16" Foreground="{StaticResource Subtle}" IsHitTestVisible="False" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         <TextBox x:Name="Query" Grid.Column="1" TextChanged="SearchChanged" AutomationProperties.Name="Search the active pack"
-                 Background="Transparent" BorderThickness="0" Foreground="{StaticResource Ink}" CaretBrush="{StaticResource Ink}"
-                 Padding="0" FontSize="15" VerticalContentAlignment="Center">
-          <TextBox.Template><ControlTemplate TargetType="TextBox"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></ControlTemplate></TextBox.Template>
+                 Background="Transparent" BorderThickness="0" Foreground="{StaticResource Ink}" CaretBrush="{StaticResource Ink}" SelectionBrush="{StaticResource Accent}"
+                 Padding="0" MinHeight="0" FontSize="16" VerticalContentAlignment="Center">
+          <TextBox.Template><ControlTemplate TargetType="TextBox"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"/></ControlTemplate></TextBox.Template>
         </TextBox>
-        <TextBlock x:Name="PackName" Grid.Column="2" Margin="8,0,2,0" MaxWidth="98" TextTrimming="CharacterEllipsis" Style="{StaticResource Secondary}"/>
-        <Button x:Name="Done" Grid.Column="2" Content="Done" Padding="9,2" MinHeight="26" Click="FinishPosition" Visibility="Collapsed"/>
+        <Border x:Name="PackChip" Grid.Column="2" Style="{StaticResource Chip}" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Active pack">
+          <TextBlock x:Name="PackName" MaxWidth="120" FontSize="{StaticResource LabelSize}" FontWeight="SemiBold" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        </Border>
+        <Button x:Name="Done" Grid.Column="2" Content="Done" Style="{StaticResource Primary}" MinHeight="32" Padding="14,0" Click="FinishPosition" Visibility="Collapsed" VerticalAlignment="Center"/>
       </Grid>
     </Border>
-    <Border x:Name="Panel" Grid.Row="1" Background="{StaticResource SelectorGlass}" BorderBrush="{StaticResource StrongLine}"
-            BorderThickness="1" CornerRadius="8" Padding="3,2" Visibility="Collapsed">
-      <Grid>
-        <ListBox x:Name="Results" ItemContainerStyle="{StaticResource ResultItem}" PreviewMouseLeftButtonUp="ResultClick"
-                 ScrollViewer.CanContentScroll="True" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Matching presets">
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <DockPanel LastChildFill="True">
-                <v:EffectBadge DockPanel.Dock="Right" Compact="True" Entry="{Binding Preset}" Audit="{Binding Audit,RelativeSource={RelativeSource AncestorType=Window}}"
-                               FontWeight="Bold" FontSize="15" VerticalAlignment="Center" Margin="8,0,3,0" AutomationProperties.AutomationId="MissingEffectsWarning"/>
-                <Border DockPanel.Dock="Left" Width="54" Height="34" Margin="0,0,10,0" CornerRadius="4" Background="{StaticResource Raised}" ClipToBounds="True">
-                  <Border.Style>
-                    <Style TargetType="Border">
-                      <Style.Triggers><DataTrigger Binding="{Binding ShowPictures, RelativeSource={RelativeSource AncestorType=Window}}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
-                    </Style>
-                  </Border.Style>
-                  <Grid>
-                    <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" Foreground="{StaticResource Subtle}"/>
-                    <Image Stretch="UniformToFill"><Image.Source><MultiBinding Converter="{StaticResource Thumbnail}"><Binding Path="Photo"/><Binding Path="ShowPictures" RelativeSource="{RelativeSource AncestorType=Window}"/></MultiBinding></Image.Source></Image>
-                  </Grid>
-                </Border>
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Subtle}" FontSize="11" TextTrimming="CharacterEllipsis"/>
-                </StackPanel>
-              </DockPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-        <TextBlock x:Name="Notice" Margin="10,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Visibility="Collapsed"/>
-      </Grid>
+    <Border x:Name="Panel" Grid.Row="1" Background="{StaticResource Popup}" BorderBrush="{StaticResource StrongLine}"
+            BorderThickness="1" CornerRadius="{StaticResource RadiusOverlay}" Padding="4,4,4,0" Visibility="Collapsed">
+      <DockPanel>
+        <Border x:Name="Footer" DockPanel.Dock="Bottom" Height="34" Margin="-4,4,-4,0" Padding="14,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" TextBlock.FontSize="{StaticResource CaptionSize}" TextBlock.Foreground="{StaticResource Subtle}">
+            <Border Style="{StaticResource KeyCap}" Height="20" MinWidth="22" Padding="4,0"><ui:Icon Data="{StaticResource IconChevronUp}" Size="12" Foreground="{StaticResource Muted}"/></Border>
+            <Border Style="{StaticResource KeyCap}" Height="20" MinWidth="22" Padding="4,0" Margin="3,0,6,0"><ui:Icon Data="{StaticResource IconChevronDown}" Size="12" Foreground="{StaticResource Muted}"/></Border>
+            <TextBlock Text="Move" VerticalAlignment="Center" Margin="0,0,16,0"/>
+            <Border Style="{StaticResource KeyCap}" Height="20" Padding="6,0" Margin="0,0,6,0"><TextBlock Text="Enter" FontSize="{StaticResource LabelSize}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/></Border>
+            <TextBlock Text="Apply" VerticalAlignment="Center" Margin="0,0,16,0"/>
+            <Border Style="{StaticResource KeyCap}" Height="20" Padding="6,0" Margin="0,0,6,0"><TextBlock Text="Esc" FontSize="{StaticResource LabelSize}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/></Border>
+            <TextBlock Text="Close" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Border>
+        <Grid>
+          <ListBox x:Name="Results" ItemContainerStyle="{StaticResource ResultItem}" PreviewMouseLeftButtonUp="ResultClick"
+                   ScrollViewer.CanContentScroll="True" VirtualizingPanel.ScrollUnit="Item" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Matching presets">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <DockPanel LastChildFill="True">
+                  <Border DockPanel.Dock="Right" Style="{StaticResource KeyCap}" Height="22" Padding="7,0" Margin="10,0,2,0" VerticalAlignment="Center"
+                          Visibility="{Binding IsSelected,RelativeSource={RelativeSource AncestorType=ListBoxItem},Converter={StaticResource Shown}}">
+                    <TextBlock Text="Enter" FontSize="{StaticResource LabelSize}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                  </Border>
+                  <v:EffectBadge DockPanel.Dock="Right" Entry="{Binding Preset}" Audit="{Binding Audit,RelativeSource={RelativeSource AncestorType=Window}}"
+                                 Size="16" Margin="10,0,0,0" AutomationProperties.AutomationId="MissingEffectsWarning"/>
+                  <Border DockPanel.Dock="Left" Width="56" Height="34" Margin="0,0,12,0" CornerRadius="{StaticResource RadiusSmall}" Background="{StaticResource Raised}">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Style.Triggers><DataTrigger Binding="{Binding ShowPictures, RelativeSource={RelativeSource AncestorType=Window}}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <Grid>
+                      <TextBlock Text="{Binding Initial}" FontSize="{StaticResource CaptionSize}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Subtle}"/>
+                      <Border CornerRadius="{StaticResource RadiusSmall}">
+                        <Border.Background>
+                          <ImageBrush Stretch="UniformToFill">
+                            <ImageBrush.ImageSource>
+                              <MultiBinding Converter="{StaticResource Thumbnail}"><Binding Path="Photo"/><Binding Path="ShowPictures" RelativeSource="{RelativeSource AncestorType=Window}"/></MultiBinding>
+                            </ImageBrush.ImageSource>
+                          </ImageBrush>
+                        </Border.Background>
+                      </Border>
+                    </Grid>
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Subtle}" FontSize="{StaticResource CaptionSize}" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock x:Name="Notice" Margin="12,0" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Visibility="Collapsed"/>
+        </Grid>
+      </DockPanel>
     </Border>
   </Grid>
 </Window>

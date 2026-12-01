@@ -62,7 +62,7 @@ public partial class PreviewWindow : Window
         var directory = Directory.GetParent(session)!;
         directory.Create();
         File.WriteAllText(Path.Combine(directory.FullName, "viewer-error.txt"), ex.ToString());
-        MessageBox.Show(this, ex.Message, "Map preview", MessageBoxButton.OK, MessageBoxImage.Warning);
+        Views.Dialog.Alert(this, "The preview stopped", ex.Message);
         Close();
     }
 
@@ -117,6 +117,7 @@ public partial class PreviewWindow : Window
     {
         filtered = !filtered;
         CompareButton.Content = filtered ? "Show original" : "Show preset";
+        Controls.Ui.SetIcon(CompareButton, (System.Windows.Media.Geometry)FindResource(filtered ? "IconEyeOff" : "IconEye"));
     }
     private void Fullscreen(object sender, RoutedEventArgs e) => ToggleFullscreen();
     private void ToggleFullscreen()

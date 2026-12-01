@@ -63,7 +63,8 @@ public partial class QuickSelectorWindow : Window
             Hint.Text = position ? "Drag this bar to position it" : options.Mode == SearchMode.Map ? "Search maps" : "Search presets";
             Hint.Visibility = Visibility.Visible;
             PackName.Text = pack.Name;
-            PackName.Visibility = position ? Visibility.Collapsed : Visibility.Visible;
+            PackChip.Visibility = position ? Visibility.Collapsed : Visibility.Visible;
+            Footer.Visibility = position ? Visibility.Collapsed : Visibility.Visible;
             Done.Visibility = position ? Visibility.Visible : Visibility.Collapsed;
             Query.Visibility = position ? Visibility.Collapsed : Visibility.Visible;
             Bar.Cursor = position ? Cursors.SizeAll : Cursors.Arrow;
@@ -104,9 +105,10 @@ public partial class QuickSelectorWindow : Window
         var up = placement.Above;
         Grid.SetRow(Bar, up ? 1 : 0);
         Grid.SetRow(Panel, up ? 0 : 1);
-        FirstRow.Height = up ? new GridLength(1, GridUnitType.Star) : new GridLength(48);
-        SecondRow.Height = up ? new GridLength(48) : new GridLength(1, GridUnitType.Star);
-        Panel.Margin = up ? new Thickness(0,0,0,4) : new Thickness(0,4,0,0);
+        FirstRow.Height = up ? new GridLength(1, GridUnitType.Star) : new GridLength(52);
+        SecondRow.Height = up ? new GridLength(52) : new GridLength(1, GridUnitType.Star);
+        Panel.Margin = up ? new Thickness(0, 0, 0, 6) : new Thickness(0, 6, 0, 0);
+        Panel.VerticalAlignment = up ? VerticalAlignment.Bottom : VerticalAlignment.Top;
     }
 
     private void UpdateBounds()
@@ -133,7 +135,8 @@ public partial class QuickSelectorWindow : Window
         var text = Query.Text;
         Hint.Visibility = text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         var matches = index.Search(shell.Settings.Current.Selector.Mode, text);
-        SetResults(matches, matches.Length == 0 && text.Trim().Length != 0 ? "No matches in " + shell.Library.Active.Name : null);
+        var kind = shell.Settings.Current.Selector.Mode == SearchMode.Map ? "maps" : "presets";
+        SetResults(matches, matches.Length == 0 && text.Trim().Length != 0 ? $"No {kind} match \"{text.Trim()}\" in {shell.Library.Active.Name}" : null);
     }
 
     private void Select(int selected)
@@ -173,7 +176,7 @@ public partial class QuickSelectorWindow : Window
         catch (Exception ex)
         {
             Dismiss(true);
-            shell.SetSelectorStatus(ex.Message, true);
+            shell.Report(ex.Message);
         }
         finally { applying = false; }
     }
