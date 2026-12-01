@@ -14,67 +14,89 @@ try
     Check(catalog.Presets(catalog.Active).Length == 26, "Comp Filters contains 26 presets");
     Check(PresetLibrary.Search(catalog.Presets(catalog.Active), "autohaven").Single().Name == "Nea7x_Autohaven", "search uses only the active pack");
     Check(!PresetLibrary.Search(catalog.Presets(catalog.Active), "00.NORMAL").Any(), "an empty search stays inside the pack");
-    Check(catalog.Maps.Length == 22 && catalog.Maps.Sum(m=>m.Images.Length)==110, "22 realms provide 110 local photos");
+    Check(catalog.Maps.Length == 22 && catalog.Maps.Sum(m => m.Images.Length) == 110, "22 realms provide 110 local photos");
     Check(ReShadeInstallation.RequiredEffects(auto.FilePath).Length == 5, "preset reports its enabled effects");
 
-    var source = Path.Combine(temp.FullName,"Imported");
-    Directory.CreateDirectory(Path.Combine(source,"sub"));
-    File.WriteAllText(Path.Combine(source,"sample.ini"), "Techniques = Example@Example.fx");
-    File.WriteAllText(Path.Combine(source,"sub","sample.ini"), "Techniques=");
-    File.WriteAllText(Path.Combine(source,"ReShade.ini"), "[GENERAL]\nPresetPath=other.ini");
+    var source = Path.Combine(temp.FullName, "Imported");
+    Directory.CreateDirectory(Path.Combine(source, "sub"));
+    File.WriteAllText(Path.Combine(source, "sample.ini"), "Techniques = Example@Example.fx");
+    File.WriteAllText(Path.Combine(source, "sub", "sample.ini"), "Techniques=");
+    File.WriteAllText(Path.Combine(source, "ReShade.ini"), "[GENERAL]\nPresetPath=other.ini");
     var imported = await catalog.ImportAsync(source);
     Check(catalog.Active.Id == imported.Id && catalog.Presets(imported).Length == 2, "folder import retains nested presets and excludes runtime configuration");
-    catalog.Rename(imported.Id,"Tournament");
-    var chosen=catalog.Presets(imported).Single(p=>p.RelativePath.Contains(Path.DirectorySeparatorChar));
+    catalog.Rename(imported.Id, "Tournament");
+    var chosen = catalog.Presets(imported).Single(p => p.RelativePath.Contains(Path.DirectorySeparatorChar));
     catalog.Select(chosen);
-    store.Change(s=>s with { Zoom=120, GuideSeen=true, Window=new("screen",32,50,960,640,false) });
-    var restored=new SettingsStore(store.Root);
-    var reopened=new PresetLibrary(restored,Path.Combine(AppContext.BaseDirectory,"Assets"));
-    Check(reopened.Active.Name=="Tournament" && reopened.Active.Selection==chosen.RelativePath && restored.Current.Zoom==120 && restored.Current.Window?.X==32,"selection, name, zoom and placement survive a restart");
-    Check(File.Exists(Path.Combine(source,"sub","sample.ini")),"import preserves the user's files");
-    var empty=Directory.CreateDirectory(Path.Combine(temp.FullName,"Empty")).FullName;
-    try { await catalog.ImportAsync(empty); throw new Exception("An empty folder was accepted."); }
-    catch(InvalidDataException){}
-    Check(catalog.Packs.Count==3,"failed import leaves the library intact");
+    store.Change(s => s with { Zoom = 120, GuideSeen = true, Window = new("screen", 32, 50, 960, 640, false) });
+    var restored = new SettingsStore(store.Root);
+    var reopened = new PresetLibrary(restored, Path.Combine(AppContext.BaseDirectory, "Assets"));
+    Check(reopened.Active.Name == "Tournament" && reopened.Active.Selection == chosen.RelativePath && restored.Current.Zoom == 120 && restored.Current.Window?.X == 32, "selection, name, zoom and placement survive a restart");
+    restored.Change(s => s with { PreviewWindow = new("preview", 12, 14, 900, 600, false) });
+    store.Change(s => s with { Zoom = 130 });
+    Check(new SettingsStore(store.Root).Current.PreviewWindow?.X == 12 && store.Current.Zoom == 130, "simultaneous window preferences preserve other writers");
+    Check(File.Exists(Path.Combine(source, "sub", "sample.ini")), "import preserves the user's files");
+    var empty = Directory.CreateDirectory(Path.Combine(temp.FullName, "Empty")).FullName;
+    try
+    {
+        await catalog.ImportAsync(empty);
+        throw new Exception("An empty folder was accepted.");
+    }
+    catch (InvalidDataException) { }
+    Check(catalog.Packs.Count == 3, "failed import leaves the library intact");
 
-    var steam=Path.Combine(temp.FullName,"Steam");
-    var library=Path.Combine(temp.FullName,"SteamLibrary");
-    var apps=Directory.CreateDirectory(Path.Combine(library,"steamapps")).FullName;
-    Directory.CreateDirectory(Path.Combine(steam,"steamapps"));
-    File.WriteAllText(Path.Combine(steam,"steamapps","libraryfolders.vdf"), "\"path\" \""+library.Replace(@"\",@"\\")+"\"");
-    File.WriteAllText(Path.Combine(apps,"appmanifest_381210.acf"),"\"installdir\" \"Dead by Daylight\"");
-    var steamRoot=Path.Combine(apps,"common","Dead by Daylight");
-    MakeGame(steamRoot,"Win64");
-    var epic=Directory.CreateDirectory(Path.Combine(temp.FullName,"EpicManifests")).FullName;
-    var detected=GameLocator.DiscoverLibraries(steam,epic);
-    Check(detected?.Store=="Steam" && detected.Root==steamRoot,"Steam discovery resolves a non-default library");
-    var epicRoot=Path.Combine(temp.FullName,"Unusual Epic path");
-    var epicExe=MakeGame(epicRoot,"EGS");
-    File.WriteAllText(Path.Combine(epic,"bad.item"),"{broken");
-    File.WriteAllText(Path.Combine(epic,"dbd.item"),System.Text.Json.JsonSerializer.Serialize(new { InstallLocation=epicRoot }));
-    Check(GameLocator.DiscoverLibraries(null,epic)?.Binary==epicExe,"Epic discovery accepts EGS and skips malformed manifests");
-    Check(GameInstallation.FromFolder(epicExe)?.Root==epicRoot && GameInstallation.FromFolder(empty)==null,"manual location validates the executable and rejects unrelated folders");
+    var steam = Path.Combine(temp.FullName, "Steam");
+    var library = Path.Combine(temp.FullName, "SteamLibrary");
+    var apps = Directory.CreateDirectory(Path.Combine(library, "steamapps")).FullName;
+    Directory.CreateDirectory(Path.Combine(steam, "steamapps"));
+    File.WriteAllText(Path.Combine(steam, "steamapps", "libraryfolders.vdf"), "\"path\" \"" + library.Replace(@"\", @"\\") + "\"");
+    File.WriteAllText(Path.Combine(apps, "appmanifest_381210.acf"), "\"installdir\" \"Dead by Daylight\"");
+    var steamRoot = Path.Combine(apps, "common", "Dead by Daylight");
+    MakeGame(steamRoot, "Win64");
+    var epic = Directory.CreateDirectory(Path.Combine(temp.FullName, "EpicManifests")).FullName;
+    var detected = GameLocator.DiscoverLibraries(steam, epic);
+    Check(detected?.Store == "Steam" && detected.Root == steamRoot, "Steam discovery resolves a non-default library");
+    var epicRoot = Path.Combine(temp.FullName, "Unusual Epic path");
+    var epicExe = MakeGame(epicRoot, "EGS");
+    File.WriteAllText(Path.Combine(epic, "bad.item"), "{broken");
+    File.WriteAllText(Path.Combine(epic, "dbd.item"), System.Text.Json.JsonSerializer.Serialize(new
+    {
+        InstallLocation = epicRoot
+    }));
+    Check(GameLocator.DiscoverLibraries(null, epic)?.Binary == epicExe, "Epic discovery accepts EGS and skips malformed manifests");
+    Check(GameInstallation.FromFolder(epicExe)?.Root == epicRoot && GameInstallation.FromFolder(empty) == null, "manual location validates the executable and rejects unrelated folders");
 
-    var fixture=detected! with { Runtime=Path.Combine(detected!.Folder,"dxgi.dll") };
-    var config="[GENERAL]\r\nPresetPath=old.ini\r\nStartupPresetPath=old.ini\r\nPerformanceMode=1\r\n[INPUT]\r\nKeyEffects=4,0,0,0\r\n";
-    File.WriteAllText(fixture.Config,config);
-    new ReShadeInstallation(fixture).ApplyForNextLaunch(auto,catalog.Packs[0],store.Root);
-    var content=File.ReadAllText(fixture.Config);
-    Check(content.Contains("PerformanceMode=1") && content.Contains("KeyEffects=4,0,0,0") && !content.Contains("=old.ini"),"application changes only the official preset entries");
-    Check(File.ReadAllText(fixture.Config+".ReshadeDBD.bak")==config && File.Exists(new ReShadeInstallation(fixture).ActivePath),"previous ReShade settings are recoverable and the new preset exists");
+    var fixture = detected! with
+    {
+        Runtime = Path.Combine(detected!.Folder, "dxgi.dll")
+    };
+    var config = "[GENERAL]\r\nPresetPath=old.ini\r\nStartupPresetPath=old.ini\r\nPerformanceMode=1\r\n[INPUT]\r\nKeyEffects=4,0,0,0\r\n";
+    File.WriteAllText(fixture.Config, config);
+    new ReShadeInstallation(fixture).ApplyForNextLaunch(auto, catalog.Packs[0], store.Root);
+    var bytes = File.ReadAllBytes(fixture.Config);
+    Check(!bytes.AsSpan().StartsWith(System.Text.Encoding.UTF8.Preamble), "editing a plain UTF-8 ReShade config preserves its encoding");
+    var content = File.ReadAllText(fixture.Config);
+    Check(content.Contains("PerformanceMode=1") && content.Contains("KeyEffects=4,0,0,0") && !content.Contains("=old.ini"), "application changes only the official preset entries");
+    Check(File.ReadAllText(fixture.Config + ".ReshadeDBD.bak") == config && File.Exists(new ReShadeInstallation(fixture).ActivePath), "previous ReShade settings are recoverable and the new preset exists");
+    File.WriteAllText(fixture.Config, config, new System.Text.UTF8Encoding(true));
+    var otherData = Path.Combine(store.Root, "with,comma");
+    new ReShadeInstallation(fixture).ApplyForNextLaunch(auto, catalog.Packs[0], otherData);
+    Check(File.ReadAllBytes(fixture.Config).AsSpan().StartsWith(System.Text.Encoding.UTF8.Preamble) &&
+          File.ReadAllText(fixture.Config).Contains("with,,comma") && File.Exists(new ReShadeInstallation(fixture).ActivePath),
+          "BOM and comma-containing ReShade paths round-trip");
     Console.WriteLine("All checks passed.");
 }
 finally { temp.Delete(true); }
 
-static void Check(bool success,string label)
+static void Check(bool success, string label)
 {
-    if(!success) throw new InvalidOperationException(label);
-    Console.WriteLine("PASS  "+label);
+    if (!success)
+        throw new InvalidOperationException(label);
+    Console.WriteLine("PASS  " + label);
 }
-static string MakeGame(string root,string binaries)
+static string MakeGame(string root, string binaries)
 {
-    var bin=Directory.CreateDirectory(Path.Combine(root,"DeadByDaylight","Binaries",binaries));
-    var exe=Path.Combine(bin.FullName,"DeadByDaylight-"+binaries+"-Shipping.exe");
-    File.WriteAllBytes(exe,[]);
+    var bin = Directory.CreateDirectory(Path.Combine(root, "DeadByDaylight", "Binaries", binaries));
+    var exe = Path.Combine(bin.FullName, "DeadByDaylight-" + binaries + "-Shipping.exe");
+    File.WriteAllBytes(exe, []);
     return exe;
 }

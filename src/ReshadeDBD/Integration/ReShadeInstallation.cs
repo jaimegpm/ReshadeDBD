@@ -7,7 +7,7 @@ namespace ReshadeDBD.Integration;
 public sealed class ReShadeInstallation(GameInstallation game)
 {
     private readonly Dictionary<string, string> general = IniSettings.Section(game.Config, "GENERAL");
-    public string? ActivePath => general.TryGetValue("PresetPath", out var path) && path.Length > 0 ? Path.GetFullPath(path, game.Folder) : null;
+    public string? ActivePath => general.TryGetValue("PresetPath", out var path) && path.Length > 0 ? Path.GetFullPath(path.Replace(",,", ","), game.Folder) : null;
     public bool PerformanceMode => general.GetValueOrDefault("PerformanceMode") == "1";
 
     public string[] SearchPaths(bool shaders)
@@ -32,7 +32,8 @@ public sealed class ReShadeInstallation(GameInstallation game)
         {
             var recursive = path.EndsWith("**", StringComparison.Ordinal);
             var dir = recursive ? Path.GetDirectoryName(path)! : path;
-            if (!Directory.Exists(dir)) continue;
+            if (!Directory.Exists(dir))
+                continue;
             foreach (var fx in Directory.EnumerateFiles(dir, "*.fx", new EnumerationOptions { RecurseSubdirectories = recursive, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
                 effects.Add(Path.GetFileName(fx));
         }
@@ -48,13 +49,19 @@ public sealed class ReShadeInstallation(GameInstallation game)
 
     public void ApplyForNextLaunch(Preset preset, Pack pack, string data)
     {
-        if (!game.Configured) throw new InvalidOperationException("Set up ReShade for this installation first.");
+        if (!game.Configured)
+            throw new InvalidOperationException("Set up ReShade for this installation first.");
         var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(game.Binary));
-        try { if (processes.Length > 0) throw new InvalidOperationException("Close Dead by Daylight to change its startup preset."); }
+        try
+        {
+            if (processes.Length > 0)
+                throw new InvalidOperationException("Close Dead by Daylight to change its startup preset.");
+        }
         finally { foreach (var process in processes) process.Dispose(); }
         var target = Path.Combine(data, "Game presets", pack.Id, preset.RelativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        if (!File.Exists(target)) File.Copy(preset.FilePath, target);
-        IniSettings.SetPreset(game.Config, target);
+        if (!File.Exists(target))
+            File.Copy(preset.FilePath, target);
+        IniSettings.SetPreset(game.Config, target.Replace(",", ",,"));
     }
 }

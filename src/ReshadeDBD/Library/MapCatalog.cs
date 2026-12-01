@@ -1,10 +1,10 @@
-using System.Globalization;
 using System.Text;
 
 namespace ReshadeDBD.Library;
 
 public sealed record Realm(string Name, string[] Aliases, string[] Images)
 {
+    public string[] SearchNames { get; } = Aliases.Append(Name).Select(MapCatalog.Normalize).Distinct().ToArray();
     public override string ToString() => Name;
 }
 
@@ -45,12 +45,12 @@ public static class MapCatalog
     }
 
     public static string Normalize(string value) => string.Concat(value.Normalize(NormalizationForm.FormD)
-        .Where(c => char.IsLetterOrDigit(c) && CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)).ToLowerInvariant();
+        .Where(char.IsLetterOrDigit)).ToLowerInvariant();
 
     public static Realm? Match(string name, IEnumerable<Realm> realms)
     {
         var key = Normalize(name);
-        return realms.SelectMany(r => r.Aliases.Append(r.Name).Select(a => (Realm: r, Alias: Normalize(a))))
+        return realms.SelectMany(r => r.SearchNames.Select(alias => (Realm: r, Alias: alias)))
             .Where(pair => key.Contains(pair.Alias, StringComparison.Ordinal)).OrderByDescending(pair => pair.Alias.Length)
             .Select(pair => pair.Realm).FirstOrDefault();
     }

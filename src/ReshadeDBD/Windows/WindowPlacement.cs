@@ -8,7 +8,11 @@ namespace ReshadeDBD.Windows;
 
 internal static class WindowPlacement
 {
-    [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect
+    {
+        public int Left, Top, Right, Bottom;
+    }
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint window, out Rect rect);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(nint h, nint after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] private static extern nint MonitorFromPoint(System.Drawing.Point point, uint flags);
@@ -32,13 +36,18 @@ internal static class WindowPlacement
 
     public static Placement? Capture(Window window, Placement? last)
     {
-        if (window.WindowState != WindowState.Normal) return last == null ? null : last with { Maximized = window.WindowState == WindowState.Maximized };
+        if (window.WindowState != WindowState.Normal)
+            return last == null ? null : last with
+            {
+                Maximized = window.WindowState == WindowState.Maximized
+            };
         var h = new WindowInteropHelper(window).Handle;
-        if (!GetWindowRect(h, out var bounds)) return last;
+        if (!GetWindowRect(h, out var bounds))
+            return last;
         var monitor = Forms.Screen.FromHandle(h);
         var work = monitor.WorkingArea;
         var scale = Scale(monitor);
-        return new(monitor.DeviceName, (bounds.Left-work.Left)/scale, (bounds.Top-work.Top)/scale, (bounds.Right-bounds.Left)/scale, (bounds.Bottom-bounds.Top)/scale, false);
+        return new(monitor.DeviceName, (bounds.Left - work.Left) / scale, (bounds.Top - work.Top) / scale, (bounds.Right - bounds.Left) / scale, (bounds.Bottom - bounds.Top) / scale, false);
     }
 
     public static void Restore(Window window, Placement? saved)
@@ -47,11 +56,12 @@ internal static class WindowPlacement
         var screen = Forms.Screen.AllScreens.FirstOrDefault(m => m.DeviceName == saved?.Monitor) ?? Forms.Screen.PrimaryScreen ?? Forms.Screen.AllScreens[0];
         var area = screen.WorkingArea;
         var scale = Scale(screen);
-        var width = Math.Clamp((int)((saved?.Width ?? 1150) * scale), Math.Min(area.Width, 650), area.Width);
-        var height = Math.Clamp((int)((saved?.Height ?? 730) * scale), Math.Min(area.Height, 460), area.Height);
-        var x = saved == null ? (area.Width-width)/2 : (int)(saved.X*scale);
-        var y = saved == null ? (area.Height-height)/2 : (int)(saved.Y*scale);
-        SetWindowPos(new WindowInteropHelper(window).Handle, 0, area.Left+Math.Clamp(x,0,area.Width-width), area.Top+Math.Clamp(y,0,area.Height-height), width,height, 0x14);
-        if (saved?.Maximized == true) window.WindowState = WindowState.Maximized;
+        var width = Math.Clamp((int)((saved?.Width ?? window.Width) * scale), Math.Min(area.Width, 650), area.Width);
+        var height = Math.Clamp((int)((saved?.Height ?? window.Height) * scale), Math.Min(area.Height, 460), area.Height);
+        var x = saved == null ? (area.Width - width) / 2 : (int)(saved.X * scale);
+        var y = saved == null ? (area.Height - height) / 2 : (int)(saved.Y * scale);
+        SetWindowPos(new WindowInteropHelper(window).Handle, 0, area.Left + Math.Clamp(x, 0, area.Width - width), area.Top + Math.Clamp(y, 0, area.Height - height), width, height, 0x14);
+        if (saved?.Maximized == true)
+            window.WindowState = WindowState.Maximized;
     }
 }

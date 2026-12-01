@@ -49,9 +49,23 @@ try {
     if ((Get-AuthenticodeSignature -LiteralPath $installer).SignerCertificate.Thumbprint -ne $CertificateThumbprint) { throw 'The installer signature does not match the requested publisher.' }
     New-Item -ItemType Directory -Force -Path $build | Out-Null
     $package = "$id-$version-full.nupkg"
+    $manifest = Join-Path $build 'releases.win.json'
+    $previousPackage = $null
+    if (Test-Path -LiteralPath $manifest) {
+        $prior = (Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).Assets | Where-Object Type -eq 'Full' | Select-Object -First 1
+        if ($prior -and $prior.Version -ne $version -and $prior.Version -match '^\d+\.\d+\.\d+$' -and $prior.FileName -eq "$id-$($prior.Version)-full.nupkg") {
+            $rollback = Join-Path $env:LOCALAPPDATA "ReshadeDBD.Dev\rollback\$($prior.Version)"
+            New-Item -ItemType Directory -Force -Path $rollback | Out-Null
+            foreach ($artifact in @($setup, $prior.FileName, 'releases.win.json')) {
+                Copy-Item -LiteralPath (Join-Path $build $artifact) -Destination (Join-Path $rollback $artifact) -Force
+            }
+            $previousPackage = Join-Path $build $prior.FileName
+        }
+    }
     foreach ($artifact in @($setup,$package,'releases.win.json')) {
         Copy-Item -LiteralPath (Join-Path $packages $artifact) -Destination (Join-Path $build $artifact) -Force
     }
+    if ($previousPackage) { Remove-Item -LiteralPath $previousPackage }
     if (!$PackageOnly) {
         $installed = Join-Path $env:LOCALAPPDATA "$id\current\ReshadeDBD.exe"
         if (Test-Path -LiteralPath $installed) {
