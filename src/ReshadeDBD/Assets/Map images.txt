@@ -1,0 +1,7 @@
+Map images
+
+Map screenshots were sourced from the Maps directory of Joolace/dbd-reshade, revision 184020c311279a572717072dc125e4ec621458af, and encoded as JPEG at their original resolution. The reference distribution includes GNU GPL version 3. Its license accompanies these images. Dead by Daylight and its game artwork belong to their respective rights holders.
+
+https://github.com/Joolace/dbd-reshade/tree/184020c311279a572717072dc125e4ec621458af/Maps
+
+The included NL and Comp Filters files are copies of the owner's installed preset packs. These presets retain their original contents.

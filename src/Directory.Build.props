@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(LocalAppData)\ReshadeDBD.Dev\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(LocalAppData)\ReshadeDBD.Dev\bin\$(MSBuildProjectName)\</BaseOutputPath>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Version>0.1.0</Version>
+    <Company>ReshadeDBD</Company>
+    <Product>ReshadeDBD</Product>
+  </PropertyGroup>
+</Project>

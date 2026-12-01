@@ -1,0 +1,79 @@
+using System.Diagnostics;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Win32;
+
+namespace ReshadeDBD.Integration;
+
+public sealed record GameInstallation(string Store, string Root, string Binary, string? Runtime, string? Version)
+{
+    public string Folder => Path.GetDirectoryName(Binary)!;
+    public string Config => Path.Combine(Folder, "ReShade.ini");
+    public bool Configured => Runtime != null && File.Exists(Config);
+
+    public static GameInstallation? FromFolder(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        var directory = new DirectoryInfo(File.Exists(path) ? Path.GetDirectoryName(path)! : path);
+        for (var parent = directory; parent != null; parent = parent.Parent)
+        {
+            foreach (var name in new[] { "Win64", "EGS" })
+            {
+                var bin = Path.Combine(parent.FullName, "DeadByDaylight", "Binaries", name);
+                if (!Directory.Exists(bin)) continue;
+                var exe = Directory.EnumerateFiles(bin, "DeadByDaylight*-Shipping.exe").FirstOrDefault();
+                if (exe == null) continue;
+                var dll = new[] { "dxgi.dll", "d3d11.dll", "d3d12.dll" }.Select(n => Path.Combine(bin, n)).FirstOrDefault(p =>
+                    File.Exists(p) && FileVersionInfo.GetVersionInfo(p).ProductName?.Contains("ReShade", StringComparison.OrdinalIgnoreCase) == true);
+                return new(name == "EGS" ? "Epic Games" : "Steam", parent.FullName, exe, dll, dll == null ? null : FileVersionInfo.GetVersionInfo(dll).ProductVersion);
+            }
+        }
+        return null;
+    }
+}
+
+public static partial class GameLocator
+{
+    public static GameInstallation? Discover(string? saved)
+    {
+        var known = GameInstallation.FromFolder(saved);
+        if (known != null) return known;
+        using var steam = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
+        var steamFolder = steam?.GetValue("SteamPath") as string;
+        var manifests = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Epic", "EpicGamesLauncher", "Data", "Manifests");
+        return DiscoverLibraries(steamFolder, manifests);
+    }
+
+    public static GameInstallation? DiscoverLibraries(string? steam, string epicManifests)
+    {
+        if (!string.IsNullOrEmpty(steam))
+        {
+            var libraries = new List<string> { steam };
+            var file = Path.Combine(steam, "steamapps", "libraryfolders.vdf");
+            if (File.Exists(file))
+                libraries.AddRange(VdfField(File.ReadAllText(file), "path").Select(p => p.Replace(@"\\", @"\")));
+            foreach (var library in libraries.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var manifest = Path.Combine(library, "steamapps", "appmanifest_381210.acf");
+                if (!File.Exists(manifest)) continue;
+                var install = VdfField(File.ReadAllText(manifest), "installdir").FirstOrDefault();
+                if (install != null && GameInstallation.FromFolder(Path.Combine(library, "steamapps", "common", install)) is { } game) return game;
+            }
+        }
+        if (!Directory.Exists(epicManifests)) return null;
+        foreach (var file in Directory.EnumerateFiles(epicManifests, "*.item"))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(file));
+                if (doc.RootElement.TryGetProperty("InstallLocation", out var path) && path.ValueKind == JsonValueKind.String &&
+                    GameInstallation.FromFolder(path.GetString()) is { } game) return game;
+            }
+            catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { }
+        }
+        return null;
+    }
+
+    private static IEnumerable<string> VdfField(string data, string key) =>
+        Regex.Matches(data, "\"" + key + "\"\\s*\"([^\"]+)\"", RegexOptions.IgnoreCase).Select(m => m.Groups[1].Value);
+}

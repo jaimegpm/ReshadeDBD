@@ -1,0 +1,71 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using ReshadeDBD.Integration;
+using ReshadeDBD.Library;
+using ReshadeDBD.Preview;
+using ReshadeDBD.Storage;
+using ReshadeDBD.Views;
+using Velopack;
+
+namespace ReshadeDBD;
+
+internal static class Program
+{
+    public static readonly string Assets=Path.Combine(AppContext.BaseDirectory,"Assets");
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        VelopackApp.Build().Run();
+        try { return Run(args); }
+        catch(Exception ex)
+        {
+            Directory.CreateDirectory(SettingsStore.DefaultRoot);
+            File.WriteAllText(Path.Combine(SettingsStore.DefaultRoot,"startup-error.txt"),ex.ToString());
+            MessageBox.Show(ex.Message, "ReshadeDBD",MessageBoxButton.OK,MessageBoxImage.Warning);
+            return 1;
+        }
+    }
+
+    private static int Run(string[] args)
+    {
+        if(args is ["--exit"])
+        {
+            if(EventWaitHandle.TryOpenExisting(@"Local\ReshadeDBD.Exit",out var running))
+                using(running) running.Set();
+            return 0;
+        }
+        var preview=args is ["--preview",_,_,_,_];
+        using var mutex=preview ? null : new Mutex(false,@"Local\ReshadeDBD.Library");
+        using var activation=preview ? null : new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\ReshadeDBD.Activate",out _);
+        try { if(mutex!=null && !mutex.WaitOne(0)){ activation!.Set(); return 0; } }
+        catch(AbandonedMutexException) { }
+        var app=new Application { ShutdownMode=preview ? ShutdownMode.OnMainWindowClose : ShutdownMode.OnExplicitShutdown };
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source=new Uri("/ReshadeDBD;component/Theme/Premium.xaml",UriKind.Relative) });
+        EventManager.RegisterClassHandler(typeof(TextBox),ContextMenuService.ContextMenuOpeningEvent,new ContextMenuEventHandler(TextMenu));
+        var settings=new SettingsStore(SettingsStore.DefaultRoot);
+        var library=new PresetLibrary(settings,Assets);
+        if(preview)
+        {
+            var game=GameInstallation.FromFolder(args[4]) ?? throw new InvalidDataException("The selected game installation is unavailable.");
+            if(!game.Configured) throw new InvalidDataException("ReShade is not configured for this installation.");
+            var pack=library.Packs.Single(p=>p.Id==args[1]);
+            return app.Run(new PreviewWindow(game,library,pack,args[2],args[3],settings.Root));
+        }
+        var window=new MainWindow(settings,library);
+        using var quit=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\ReshadeDBD.Exit");
+        var shutdown=ThreadPool.RegisterWaitForSingleObject(quit,(_,_)=>app.Dispatcher.BeginInvoke(window.Exit),null,Timeout.Infinite,true);
+        var wait=ThreadPool.RegisterWaitForSingleObject(activation!,(_,_)=>app.Dispatcher.BeginInvoke(window.ShowLibraryWindow),null,Timeout.Infinite,false);
+        try { return app.Run(window); }
+        finally { wait.Unregister(null); shutdown.Unregister(null); mutex!.ReleaseMutex(); }
+    }
+
+    private static void TextMenu(object sender, ContextMenuEventArgs e)
+    {
+        var text=(TextBox)sender;
+        var menu=new ContextMenu();
+        foreach(var (label,command) in new[] { ("Cut",System.Windows.Input.ApplicationCommands.Cut),("Copy",System.Windows.Input.ApplicationCommands.Copy),("Paste",System.Windows.Input.ApplicationCommands.Paste),("Select all",System.Windows.Input.ApplicationCommands.SelectAll) })
+            menu.Items.Add(new MenuItem { Header=label, Command=command, CommandTarget=text });
+        text.ContextMenu=menu;
+    }
+}

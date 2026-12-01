@@ -1,0 +1,57 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using Forms = System.Windows.Forms;
+using ReshadeDBD.Storage;
+
+namespace ReshadeDBD.Windows;
+
+internal static class WindowPlacement
+{
+    [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(nint window, out Rect rect);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(nint h, nint after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll")] private static extern nint MonitorFromPoint(System.Drawing.Point point, uint flags);
+    [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(nint monitor, int type, out uint x, out uint y);
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint window, int attr, ref int value, int size);
+
+    public static void Style(Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        int dark = 1, caption = 0x181818;
+        DwmSetWindowAttribute(handle, 20, ref dark, 4);
+        DwmSetWindowAttribute(handle, 35, ref caption, 4);
+    }
+
+    private static double Scale(Forms.Screen screen)
+    {
+        var rect = screen.WorkingArea;
+        var monitor = MonitorFromPoint(new System.Drawing.Point(rect.Left + rect.Width / 2, rect.Top + rect.Height / 2), 2);
+        return GetDpiForMonitor(monitor, 0, out var dpi, out _) == 0 ? dpi / 96d : 1;
+    }
+
+    public static Placement? Capture(Window window, Placement? last)
+    {
+        if (window.WindowState != WindowState.Normal) return last == null ? null : last with { Maximized = window.WindowState == WindowState.Maximized };
+        var h = new WindowInteropHelper(window).Handle;
+        if (!GetWindowRect(h, out var bounds)) return last;
+        var monitor = Forms.Screen.FromHandle(h);
+        var work = monitor.WorkingArea;
+        var scale = Scale(monitor);
+        return new(monitor.DeviceName, (bounds.Left-work.Left)/scale, (bounds.Top-work.Top)/scale, (bounds.Right-bounds.Left)/scale, (bounds.Bottom-bounds.Top)/scale, false);
+    }
+
+    public static void Restore(Window window, Placement? saved)
+    {
+        Style(window);
+        var screen = Forms.Screen.AllScreens.FirstOrDefault(m => m.DeviceName == saved?.Monitor) ?? Forms.Screen.PrimaryScreen ?? Forms.Screen.AllScreens[0];
+        var area = screen.WorkingArea;
+        var scale = Scale(screen);
+        var width = Math.Clamp((int)((saved?.Width ?? 1150) * scale), Math.Min(area.Width, 650), area.Width);
+        var height = Math.Clamp((int)((saved?.Height ?? 730) * scale), Math.Min(area.Height, 460), area.Height);
+        var x = saved == null ? (area.Width-width)/2 : (int)(saved.X*scale);
+        var y = saved == null ? (area.Height-height)/2 : (int)(saved.Y*scale);
+        SetWindowPos(new WindowInteropHelper(window).Handle, 0, area.Left+Math.Clamp(x,0,area.Width-width), area.Top+Math.Clamp(y,0,area.Height-height), width,height, 0x14);
+        if (saved?.Maximized == true) window.WindowState = WindowState.Maximized;
+    }
+}

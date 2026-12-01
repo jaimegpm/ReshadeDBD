@@ -1,0 +1,145 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Win32;
+using ReshadeDBD.Library;
+using ReshadeDBD.Storage;
+
+namespace ReshadeDBD.Views;
+
+public partial class LibraryView : UserControl
+{
+    private MainWindow shell = null!;
+    private PresetLibrary library = null!;
+    private bool syncing;
+    private int photo;
+    public Preset? Selected => PresetList.SelectedItem as Preset;
+    public Realm? SceneMap => RealmBox.SelectedItem as Realm;
+    public FrameworkElement[] TourTargets => [PackList, ImportButton, PreviewButton, SettingsButton];
+
+    public LibraryView() => InitializeComponent();
+
+    public void Connect(MainWindow window)
+    {
+        shell=window;
+        library=window.Library;
+        RealmBox.ItemsSource=library.Maps;
+        RefreshPacks();
+        var menu = new ContextMenu();
+        var rename = new MenuItem { Header="Rename pack" };
+        rename.Click += RenameClick;
+        menu.Items.Add(rename);
+        PackList.ContextMenu=menu;
+        PackList.PreviewMouseRightButtonDown += (_,args) =>
+        {
+            if (ItemsControl.ContainerFromElement(PackList,args.OriginalSource as DependencyObject) is ListBoxItem item) item.IsSelected=true;
+        };
+    }
+
+    private void RefreshPacks()
+    {
+        syncing=true;
+        PackList.ItemsSource=library.Packs;
+        PackList.SelectedItem=library.Active;
+        syncing=false;
+        LoadPack();
+    }
+
+    private void LoadPack()
+    {
+        var pack=library.Active;
+        PackTitle.Text=pack.Name;
+        PackCount.Text=$"{library.Presets(pack).Length} presets";
+        syncing=true;
+        Search.Clear();
+        syncing=false;
+        RefreshPresets();
+    }
+
+    private void RefreshPresets()
+    {
+        var pack=library.Active;
+        var list=PresetLibrary.Search(library.Presets(pack),Search.Text).ToArray();
+        syncing=true;
+        PresetList.ItemsSource=list;
+        PresetList.SelectedItem=list.FirstOrDefault(p=>p.RelativePath==pack.Selection) ?? list.FirstOrDefault();
+        syncing=false;
+        NoMatches.Visibility=list.Length==0 ? Visibility.Visible : Visibility.Collapsed;
+        Detail.Visibility=list.Length==0 ? Visibility.Collapsed : Visibility.Visible;
+        ShowSelection();
+    }
+
+    private void PackChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if(syncing || PackList.SelectedItem is not Pack pack || library==null) return;
+        library.Activate(pack.Id);
+        LoadPack();
+    }
+    private void SearchChanged(object sender, TextChangedEventArgs e) { if(!syncing && library!=null) RefreshPresets(); }
+    private void PresetChanged(object sender, SelectionChangedEventArgs e) { if(!syncing && library!=null) ShowSelection(); }
+
+    private void ShowSelection()
+    {
+        if(Selected is not { } preset) return;
+        var prior=library.Active.Selection;
+        library.Select(preset);
+        PresetTitle.Text=preset.Title;
+        FileLabel.Text=preset.RelativePath;
+        var saved=library.Maps.FirstOrDefault(m=>m.Name==shell.Settings.Current.Realm);
+        RealmBox.SelectedItem=prior==preset.RelativePath ? saved ?? preset.Map ?? library.Maps[0] : preset.Map ?? saved ?? library.Maps[0];
+        RefreshStatus();
+    }
+
+    public void RefreshStatus()
+    {
+        Status.Text=shell.ConnectionText;
+        var ready=shell.Game?.Configured==true;
+        PreviewButton.IsEnabled=ready && Selected!=null;
+        ApplyButton.IsEnabled=ready && Selected!=null && shell.MissingEffects(Selected).Length==0;
+        if(Selected is not {} p) return;
+        var missing=shell.MissingEffects(p);
+        EffectsLabel.Text=!ready ? "Open Installation to set up ReShade." : missing.Length>0 ? "Missing effects: "+string.Join(", ",missing) : "";
+    }
+
+    private void RealmChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if(SceneMap is not {} realm || shell==null) return;
+        photo=0; ShowPhoto();
+        shell.Settings.Change(s=>s with { Realm=realm.Name });
+    }
+
+    private void ShowPhoto()
+    {
+        if(SceneMap is not {} map) return;
+        photo=(photo+map.Images.Length)%map.Images.Length;
+        var bitmap=new BitmapImage();
+        bitmap.BeginInit(); bitmap.CacheOption=BitmapCacheOption.OnLoad; bitmap.DecodePixelWidth=1000;
+        bitmap.UriSource=new Uri(map.Images[photo]); bitmap.EndInit(); bitmap.Freeze();
+        Scene.Fill=new ImageBrush(bitmap){Stretch=Stretch.UniformToFill};
+        PhotoCount.Text=$"{photo+1} / {map.Images.Length}"; SceneName.Text=map.Name;
+    }
+    private void SceneSized(object sender, SizeChangedEventArgs e) { if (e.WidthChanged && e.NewSize.Width>0) Scene.Height=Math.Clamp(e.NewSize.Width*9/16,120,420); }
+    private void PreviousPhoto(object sender, RoutedEventArgs e) { photo--; ShowPhoto(); }
+    private void NextPhoto(object sender, RoutedEventArgs e) { photo++; ShowPhoto(); }
+    private void PreviewClick(object sender, RoutedEventArgs e) { if(Selected!=null && SceneMap!=null) shell.OpenPreview(Selected,SceneMap); }
+    private void ApplyClick(object sender, RoutedEventArgs e) { if(Selected!=null) shell.Apply(Selected); }
+    private void SettingsClick(object sender, RoutedEventArgs e) => shell.OpenSettings();
+    private void GameClick(object sender, RoutedEventArgs e) => shell.OpenSettings(1);
+    private void RenameClick(object sender, RoutedEventArgs e)
+    {
+        var name=InputDialog.Ask(shell,"Rename pack","Pack name",library.Active.Name);
+        if(name==null) return;
+        shell.Guard(()=>{ library.Rename(library.Active.Id,name); RefreshPacks(); });
+    }
+
+    private async void ImportClick(object sender, RoutedEventArgs e)
+    {
+        var picker=new OpenFolderDialog { Title="Import a preset folder", Multiselect=false };
+        if(picker.ShowDialog(shell)!=true) return;
+        ImportButton.IsEnabled=false;
+        try { var pack=await library.ImportAsync(picker.FolderName); RefreshPacks(); Status.Text=$"Imported {library.Presets(pack).Length} presets into {pack.Name}."; }
+        catch(Exception ex) { shell.Report(ex.Message); }
+        finally { ImportButton.IsEnabled=true; }
+    }
+}

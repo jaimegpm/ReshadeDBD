@@ -1,0 +1,2 @@
+ReshadeDBD/Assets/Packs/**/*.ini -text -whitespace
+ReshadeDBD/Assets/Maps/**/*.jpg binary
