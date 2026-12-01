@@ -1,8 +1,8 @@
 <UserControl x:Class="ReshadeDBD.Views.SelectorSettingsView"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:ReshadeDBD.Controls">
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:ReshadeDBD.Controls" xmlns:views="clr-namespace:ReshadeDBD.Views">
   <StackPanel>
     <TextBlock Text="Search" Style="{StaticResource BodyStrong}" Margin="1,0,0,8"/>
-    <ui:SettingRow Icon="{StaticResource IconSearch}" Header="Search by" Description="Map names work best once each preset has a map.">
+    <ui:SettingRow Icon="{StaticResource IconSearch}" Header="Search by" Description="Map names work best once each preset has a map. Type default to return to the pack default in either mode.">
       <Border Style="{StaticResource SegmentedGroup}">
         <StackPanel Orientation="Horizontal">
           <RadioButton x:Name="MapMode" Style="{StaticResource Segment}" Content="Map name" GroupName="SearchMode" Checked="ModeChanged"/>
@@ -15,11 +15,11 @@
     </ui:SettingRow>
 
     <TextBlock Text="Shortcut and position" Style="{StaticResource BodyStrong}" Margin="1,26,0,8"/>
-    <ui:SettingRow x:Name="ShortcutRow" Icon="{StaticResource IconMouse}" Header="Shortcut">
-      <StackPanel Orientation="Horizontal">
-        <Button x:Name="Record" MinWidth="132" Padding="8,0" Click="RecordClick" PreviewKeyDown="RecordKey" PreviewMouseDown="RecordMouse" LostKeyboardFocus="RecordingEnded" ToolTip="Click, then press a key combination or middle click" AutomationProperties.Name="Record selector shortcut"/>
-        <Button x:Name="ClearButton" Style="{StaticResource QuietSquare}" ui:Ui.Icon="{StaticResource IconClose}" Click="Clear" Margin="6,0,0,0" ToolTip="Remove the shortcut. The tray menu still opens the selector." AutomationProperties.Name="Remove the shortcut"/>
-      </StackPanel>
+    <ui:SettingRow x:Name="ShortcutRow" Icon="{StaticResource IconMouse}" Header="Open the selector">
+      <views:ShortcutRecorder x:Name="SelectorKeys" Subject="selector shortcut"/>
+    </ui:SettingRow>
+    <ui:SettingRow x:Name="DefaultRow" Icon="{StaticResource IconReset}" Header="Back to default">
+      <views:ShortcutRecorder x:Name="DefaultKeys" Subject="default preset shortcut" AllowMouse="False"/>
     </ui:SettingRow>
     <ui:SettingRow Icon="{StaticResource IconMove}" Header="Position" Description="Drag the bar anywhere on any display. Results open on the side with room.">
       <StackPanel Orientation="Horizontal">

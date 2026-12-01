@@ -19,6 +19,10 @@ internal static class SelectorChecks
         check(index.Search(SearchMode.Preset, "00.normal").First().Preset.Name == "00.NORMAL" &&
             index.Search(SearchMode.Preset, "Blood Lodge").Length == 0, "filename mode searches filenames independently of map assignments");
         check(index.Search(SearchMode.Map, "   ").Length == 0 && index.Search(SearchMode.Map, "zzqzz").Length == 0, "empty and unmatched queries have no selection");
+        check(index.Search(SearchMode.Map, "default").First() is { IsDefault: true, Title: "Default", Preset.Name: "00.NORMAL" } &&
+            index.Search(SearchMode.Map, "normal").First().IsDefault && index.Search(SearchMode.Map, "lobby").First().IsDefault &&
+            index.Search(SearchMode.Preset, "default").First() is { IsDefault: true, Title: "00.NORMAL" } &&
+            index.Search(SearchMode.Preset, "default").Count(r => r.IsDefault) == 1, "the pack default is found by name in both search modes");
 
         var coldwind = index.Assignment("Coldwind Farm")!.Preset;
         library.Assign("Autohaven Wreckers", coldwind.RelativePath);
@@ -34,6 +38,7 @@ internal static class SelectorChecks
         index = Index();
         var custom = index.Assignment("Night Arena") ?? throw new Exception("The custom map disappeared.");
         check(custom is { IsFallback: true } && custom.Preset == coldwind && File.Exists(custom.Photo) && custom.Photo != auto.Photo, "custom maps and imported thumbnails survive a return to automatic assignment");
+        check(index.Search(SearchMode.Map, "default").First().Preset == coldwind, "the Default result follows the chosen pack default");
         library.Assign("Autohaven Wreckers", "");
         check(Index().Assignment("Blood Lodge") is { IsFallback: true, Preset.Name: "Coldwind_v2" }, "an explicit realm fallback applies to its unmapped locations");
         settings.Change(s => s with { Selector = s.Selector with { Mode = SearchMode.Preset, Thumbnails = false, Position = new("Side screen", 0.9, 1) } });

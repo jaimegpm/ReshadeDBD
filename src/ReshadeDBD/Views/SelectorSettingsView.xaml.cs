@@ -1,8 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
-using ReshadeDBD.Controls;
 using ReshadeDBD.Integration;
 using ReshadeDBD.Selector;
 
@@ -11,12 +9,35 @@ namespace ReshadeDBD.Views;
 public partial class SelectorSettingsView : UserControl
 {
     private MainWindow? shell;
-    private bool syncing, recording, connected;
+    private bool syncing, connected;
 
     public SelectorSettingsView()
     {
         InitializeComponent();
-        IsVisibleChanged += (_, _) => { if (!IsVisible) EndCapture(); };
+        Wire(SelectorKeys, ShortcutKind.Selector, "Press a key combination or middle click. Escape cancels.");
+        Wire(DefaultKeys, ShortcutKind.Default, "Press a key combination. Escape cancels.");
+    }
+
+    // Both recorders release the global shortcuts while they listen, so pressing the current one records it again.
+    private void Wire(ShortcutRecorder recorder, ShortcutKind kind, string prompt)
+    {
+        var row = kind == ShortcutKind.Selector ? ShortcutRow : DefaultRow;
+        recorder.RecordingStarted += () =>
+        {
+            shell?.SuspendShortcuts();
+            row.Description = prompt;
+        };
+        recorder.RecordingCanceled += () =>
+        {
+            shell?.RestoreShortcuts();
+            if (shell != null) ShowOptions(shell);
+        };
+        recorder.Recorded += shortcut =>
+        {
+            if (shell == null) return;
+            shell.ChangeShortcut(kind, shortcut);
+            ShowOptions(shell);
+        };
     }
 
     public void ShowOptions(MainWindow window)
@@ -27,16 +48,22 @@ public partial class SelectorSettingsView : UserControl
         MapMode.IsChecked = options.Mode == SearchMode.Map;
         FileMode.IsChecked = options.Mode == SearchMode.Preset;
         Photos.IsChecked = options.Thumbnails;
-        if (!recording)
-        {
-            Record.Content = Keys(options.Shortcut);
-            ShortcutRow.Description = window.ShortcutStatus ?? (options.Shortcut.VirtualKey == 0
+        SelectorKeys.Show(options.Shortcut);
+        DefaultKeys.Show(options.DefaultShortcut);
+        if (!SelectorKeys.IsRecording)
+            ShortcutRow.Description = window.ShortcutStatus(ShortcutKind.Selector) ?? (options.Shortcut.VirtualKey == 0
                 ? "No shortcut is set. Open the selector from the tray menu, or click to record one."
-                : options.Shortcut is { IsMouse: false, Modifiers: ModifierKeys.None }
+                : IsBareKey(options.Shortcut)
                     ? "This key opens the selector anywhere in Windows. You can still type it in the search bar."
                     : "Opens the selector anywhere in Windows, including during a match. Click it to record another.");
+        if (!DefaultKeys.IsRecording)
+        {
+            var name = new SelectorIndex(window.Library, window.Library.Active).Fallback?.Name ?? "the pack default";
+            DefaultRow.Description = window.ShortcutStatus(ShortcutKind.Default) ?? (options.DefaultShortcut.VirtualKey == 0
+                ? $"Applies {name} in the game without opening the selector. Click to record a keyboard shortcut."
+                : $"Applies {name} in the game without opening the selector." +
+                  (IsBareKey(options.DefaultShortcut) ? " This key works anywhere in Windows, also while typing." : ""));
         }
-        ClearButton.Visibility = options.Shortcut.VirtualKey == 0 ? Visibility.Collapsed : Visibility.Visible;
         connected = false;
         try
         {
@@ -51,23 +78,7 @@ public partial class SelectorSettingsView : UserControl
         syncing = false;
     }
 
-    // The shortcut drawn as keys, so it reads the way it is pressed.
-    private UIElement Keys(SelectorShortcut shortcut)
-    {
-        if (shortcut.VirtualKey == 0) return new TextBlock { Text = "Record a shortcut", Foreground = (Brush)FindResource("Muted") };
-        var keys = new StackPanel { Orientation = Orientation.Horizontal };
-        var parts = shortcut.Label.Split(" + ");
-        for (var i = 0; i < parts.Length; i++)
-        {
-            if (i > 0) keys.Children.Add(new TextBlock { Text = "+", Foreground = (Brush)FindResource("Subtle"), Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
-            var label = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            if (shortcut.IsMouse && i == parts.Length - 1)
-                label.Children.Add(new Icon { Data = (Geometry)FindResource("IconMouse"), Size = 13, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center });
-            label.Children.Add(new TextBlock { Text = parts[i], FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
-            keys.Children.Add(new Border { Style = (Style)FindResource("KeyCap"), Child = label });
-        }
-        return keys;
-    }
+    private static bool IsBareKey(SelectorShortcut shortcut) => shortcut is { IsMouse: false, VirtualKey: not 0, Modifiers: ModifierKeys.None };
 
     private void ModeChanged(object sender, RoutedEventArgs e)
     {
@@ -95,58 +106,10 @@ public partial class SelectorSettingsView : UserControl
             else
             {
                 var seed = new SelectorIndex(shell.Library, shell.Library.Active).Fallback ?? throw new InvalidOperationException("Import a pack with at least one preset.");
-                bindings.Connect(seed, shell.Settings.Current.Selector.Shortcut.VirtualKey);
+                var options = shell.Settings.Current.Selector;
+                bindings.Connect(seed, options.Shortcut.VirtualKey, options.DefaultShortcut.VirtualKey);
             }
             ShowOptions(shell);
         });
-    }
-
-    private void RecordClick(object sender, RoutedEventArgs e)
-    {
-        if (shell == null) return;
-        recording = true;
-        shell.SuspendShortcut();
-        Record.Content = new TextBlock { Text = "Press a shortcut", Foreground = (Brush)FindResource("AccentText"), FontWeight = FontWeights.SemiBold };
-        Record.BorderBrush = (Brush)FindResource("Accent");
-        ShortcutRow.Description = "Press a key combination or middle click. Escape cancels.";
-        Record.Focus();
-    }
-
-    private void EndCapture()
-    {
-        if (!recording || shell == null) return;
-        recording = false;
-        Record.ClearValue(BorderBrushProperty);
-        shell.RestoreShortcut();
-        ShowOptions(shell);
-    }
-
-    private void RecordingEnded(object sender, KeyboardFocusChangedEventArgs e) => EndCapture();
-
-    private void RecordKey(object sender, KeyEventArgs e)
-    {
-        if (!recording) return;
-        e.Handled = true;
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (key == Key.Escape) { EndCapture(); return; }
-        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin) return;
-        SaveShortcut(new(KeyInterop.VirtualKeyFromKey(key), Keyboard.Modifiers));
-    }
-
-    private void RecordMouse(object sender, MouseButtonEventArgs e)
-    {
-        if (!recording || e.ChangedButton != MouseButton.Middle) return;
-        e.Handled = true;
-        SaveShortcut(new(4, Keyboard.Modifiers));
-    }
-    private void Clear(object sender, RoutedEventArgs e) => SaveShortcut(new(0));
-
-    private void SaveShortcut(SelectorShortcut shortcut)
-    {
-        if (shell == null) return;
-        recording = false;
-        Record.ClearValue(BorderBrushProperty);
-        shell.ChangeShortcut(shortcut);
-        ShowOptions(shell);
     }
 }

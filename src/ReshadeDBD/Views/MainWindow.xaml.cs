@@ -35,9 +35,10 @@ public partial class MainWindow : Window
     private bool exiting;
     private bool switching;
     private int detection;
-    private GlobalShortcut? shortcut;
+    private readonly Dictionary<ShortcutKind, GlobalShortcut> shortcuts = [];
+    private readonly Dictionary<ShortcutKind, string?> shortcutStatus = [];
     private QuickSelectorWindow? selector;
-    public string? ShortcutStatus { get; private set; }
+    private Task? startup;
 
     public MainWindow(SettingsStore settings, PresetLibrary library)
     {
@@ -56,18 +57,18 @@ public partial class MainWindow : Window
         Guide.Finished += () => settings.Change(s => s with { GuideSeen = true });
         SourceInitialized += (_, _) =>
         {
-            shortcut = new GlobalShortcut((HwndSource)PresentationSource.FromVisual(this)!, () => OpenSelector(false, Settings.Current.Selector.Shortcut.Modifiers));
-            RestoreShortcut();
+            var source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
+            shortcuts[ShortcutKind.Selector] = new GlobalShortcut(source, 0x52D, () => OpenSelector(false, Settings.Current.Selector.Shortcut.Modifiers));
+            shortcuts[ShortcutKind.Default] = new GlobalShortcut(source, 0x560, ApplyDefault);
+            RestoreShortcuts();
         };
         tray = new TrayIcon(ShowLibraryWindow, () => OpenSelector(), () => Settings.Current.Selector.Shortcut.ShortLabel, Exit);
         Application.Current.SessionEnding += (_, _) => { exiting = true; preferences.Save(); _ = viewer.CloseAsync(); };
         Loaded += async (_, _) =>
         {
-            await Task.Run(() => PreviewSessions.CleanInactive(settings.Root));
-            await CheckGameAsync();
+            await StartAsync();
             if (!settings.Current.GuideSeen && IsVisible)
                 ShowGuide();
-            await CheckUpdates();
         };
         PreviewKeyDown += (_, e) =>
         {
@@ -77,6 +78,24 @@ public partial class MainWindow : Window
                 e.Handled = true;
             }
         };
+    }
+
+    // Starts in the notification area: the window exists for the shortcuts but stays hidden until it is opened.
+    public void StartHidden()
+    {
+        new WindowInteropHelper(this).EnsureHandle();
+        _ = StartAsync();
+    }
+
+    // Detection, cleanup and the update check run once, whether the window opens or the app starts in the tray.
+    private Task StartAsync() => startup ??= StartupAsync();
+
+    private async Task StartupAsync()
+    {
+        await Task.Run(() => PreviewSessions.CleanInactive(Settings.Root));
+        if (StartupRegistration.IsEnabled) Guard(() => StartupRegistration.Set(true));
+        await CheckGameAsync();
+        await CheckUpdates();
     }
 
     public async Task CheckUpdates()
@@ -201,26 +220,77 @@ public partial class MainWindow : Window
         });
     }
 
-    public void SuspendShortcut() => shortcut?.Bind(new SelectorShortcut(0));
+    public SelectorShortcut ShortcutFor(ShortcutKind kind) =>
+        kind == ShortcutKind.Selector ? Settings.Current.Selector.Shortcut : Settings.Current.Selector.DefaultShortcut;
 
-    public void RestoreShortcut()
+    public string? ShortcutStatus(ShortcutKind kind) => shortcutStatus.GetValueOrDefault(kind);
+
+    // Releases the shortcuts while one is recorded, or only the bare keys while the search box needs them as letters.
+    public bool SuspendShortcuts(bool bareKeysOnly = false)
     {
-        ShortcutStatus = shortcut?.Bind(Settings.Current.Selector.Shortcut) == false
-            ? "Windows could not register this shortcut. Choose another or use the tray menu." : null;
+        var suspended = false;
+        foreach (var (kind, shortcut) in shortcuts)
+        {
+            if (bareKeysOnly && ShortcutFor(kind) is not { IsMouse: false, VirtualKey: not 0, Modifiers: ModifierKeys.None }) continue;
+            shortcut.Bind(new SelectorShortcut(0));
+            suspended = true;
+        }
+        return suspended;
     }
 
-    public void ChangeShortcut(SelectorShortcut choice)
+    public void RestoreShortcuts()
     {
+        foreach (var (kind, shortcut) in shortcuts)
+            shortcutStatus[kind] = shortcut.Bind(ShortcutFor(kind)) ? null
+                : "Windows could not register this shortcut. Choose another" + (kind == ShortcutKind.Selector ? " or use the tray menu." : ".");
+    }
+
+    public void ChangeShortcut(ShortcutKind kind, SelectorShortcut choice)
+    {
+        var previous = ShortcutFor(kind);
         try
         {
-            if (Game?.Configured == true && new LiveBindings(Game, Settings.Root).Read().Any(s => s.Key == choice.VirtualKey))
-                throw new InvalidOperationException("That function key is assigned to ReShade. Choose a different shortcut.");
-            if (shortcut?.Bind(choice) != true) throw new InvalidOperationException("That shortcut is already in use.");
-            Settings.Change(s => s with { Selector = s.Selector with { Shortcut = choice } });
-            ShortcutStatus = null;
+            if (choice.VirtualKey != 0)
+            {
+                var other = kind == ShortcutKind.Selector ? ShortcutKind.Default : ShortcutKind.Selector;
+                if (kind == ShortcutKind.Default && choice.IsMouse)
+                    throw new InvalidOperationException("Choose a keyboard shortcut. Middle click is reserved for the quick selector.");
+                if (ShortcutFor(other) == choice)
+                    throw new InvalidOperationException(other == ShortcutKind.Selector ? "That shortcut already opens the quick selector." : "That shortcut already applies the pack default.");
+                if (Game?.Configured == true && new LiveBindings(Game, Settings.Root).Read().Any(s => s.Key == choice.VirtualKey))
+                    throw new InvalidOperationException("That function key is assigned to ReShade. Choose a different shortcut.");
+            }
+            SaveShortcut(kind, choice);
+            RestoreShortcuts();
+            if (ShortcutStatus(kind) != null)
+            {
+                SaveShortcut(kind, previous);
+                throw new InvalidOperationException("Another app already uses that shortcut. Choose a different one.");
+            }
             LibraryPage.ShortcutChanged();
         }
-        catch (Exception ex) { RestoreShortcut(); ShortcutStatus = ex.Message; }
+        catch (Exception ex)
+        {
+            RestoreShortcuts();
+            shortcutStatus[kind] = ex.Message;
+        }
+    }
+
+    private void SaveShortcut(ShortcutKind kind, SelectorShortcut value) => Settings.Change(s => s with
+    {
+        Selector = kind == ShortcutKind.Selector ? s.Selector with { Shortcut = value } : s.Selector with { DefaultShortcut = value }
+    });
+
+    // Applies the active pack's default in the game without opening the selector.
+    private async void ApplyDefault()
+    {
+        if (exiting || switching) return;
+        try
+        {
+            var preset = new SelectorIndex(Library, Library.Active).Fallback ?? throw new InvalidOperationException("Import a pack with at least one preset.");
+            await SwitchPresetAsync(preset, ForegroundWindow.GetForegroundWindow(), Settings.Current.Selector.DefaultShortcut.Modifiers);
+        }
+        catch (Exception ex) { Report(ex.Message); }
     }
 
     // Shows a message on the visible page. Problems also reach the notification area while the window is hidden.
@@ -323,7 +393,7 @@ public partial class MainWindow : Window
             return;
         exiting = true;
         selector?.Close();
-        shortcut?.Dispose();
+        foreach (var shortcut in shortcuts.Values) shortcut.Dispose();
         await viewer.CloseAsync();
         Close();
         Application.Current.Shutdown();

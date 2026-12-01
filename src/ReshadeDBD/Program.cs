@@ -7,6 +7,7 @@ using ReshadeDBD.Library;
 using ReshadeDBD.Preview;
 using ReshadeDBD.Storage;
 using ReshadeDBD.Views;
+using ReshadeDBD.Windows;
 using Velopack;
 
 namespace ReshadeDBD;
@@ -25,12 +26,13 @@ internal static class Program
                 return 0;
             }
             bool preview = args is ["--preview", _, _, _, _, _, _];
+            bool tray = args is [StartupRegistration.TrayArgument];
             if (!preview)
             {
                 if (args.Length == 0 && Signal(@"Local\ReshadeDBD.Activate")) return 0;
-                VelopackApp.Build().Run();
+                VelopackApp.Build().OnBeforeUninstallFastCallback(_ => StartupRegistration.Set(false)).Run();
             }
-            return Run(args, preview);
+            return Run(args, preview, tray);
         }
         catch (Exception ex)
         {
@@ -47,7 +49,7 @@ internal static class Program
         using (signal) return signal.Set();
     }
 
-    private static int Run(string[] args, bool preview)
+    private static int Run(string[] args, bool preview, bool tray)
     {
         using var mutex = preview ? null : new Mutex(false, @"Local\ReshadeDBD.Library");
         using var activation = preview ? null : new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ReshadeDBD.Activate", out _);
@@ -55,7 +57,8 @@ internal static class Program
         {
             if (mutex != null && !mutex.WaitOne(0))
             {
-                activation!.Set();
+                // A sign-in start leaves a running copy as it is; any other start brings its window forward.
+                if (!tray) activation!.Set();
                 return 0;
             }
         }
@@ -91,7 +94,9 @@ internal static class Program
         var wait = ThreadPool.RegisterWaitForSingleObject(activation!, (_, _) => app.Dispatcher.BeginInvoke(window.ShowLibraryWindow), null, Timeout.Infinite, false);
         try
         {
-            return app.Run(window);
+            if (!tray) return app.Run(window);
+            window.StartHidden();
+            return app.Run();
         }
         finally { wait.Unregister(null); shutdown.Unregister(null); mutex!.ReleaseMutex(); }
     }

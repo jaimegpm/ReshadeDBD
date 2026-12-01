@@ -38,5 +38,6 @@
   <StreamGeometry x:Key="IconImage">M5 3 H19 A2 2 0 0 1 21 5 V19 A2 2 0 0 1 19 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 Z M7 9 A2 2 0 1 1 11 9 A2 2 0 1 1 7 9 Z M21 15 L17.91 11.91 A2 2 0 0 0 15.09 11.91 L6 21</StreamGeometry>
   <StreamGeometry x:Key="IconFullscreen">M15 3 H21 V9 M9 21 H3 V15 M21 3 L14 10 M3 21 L10 14</StreamGeometry>
   <StreamGeometry x:Key="IconWindow">M4 4 H20 A2 2 0 0 1 22 6 V18 A2 2 0 0 1 20 20 H4 A2 2 0 0 1 2 18 V6 A2 2 0 0 1 4 4 Z M2 8 H22 M6 4 V8 M10 4 V8</StreamGeometry>
+  <StreamGeometry x:Key="IconPower">M12 2 V12 M18.36 6.64 A9 9 0 1 1 5.64 6.64</StreamGeometry>
   <StreamGeometry x:Key="IconExit">M9 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 H9 M16 17 L21 12 L16 7 M21 12 H9</StreamGeometry>
 </ResourceDictionary>

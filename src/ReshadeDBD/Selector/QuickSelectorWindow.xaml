@@ -72,7 +72,8 @@
                       </Style>
                     </Border.Style>
                     <Grid>
-                      <TextBlock Text="{Binding Initial}" FontSize="{StaticResource CaptionSize}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Subtle}"/>
+                      <TextBlock x:Name="Letter" Text="{Binding Initial}" FontSize="{StaticResource CaptionSize}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Subtle}"/>
+                      <ui:Icon x:Name="Home" Data="{StaticResource IconReset}" Foreground="{StaticResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
                       <Border CornerRadius="{StaticResource RadiusSmall}">
                         <Border.Background>
                           <ImageBrush Stretch="UniformToFill">
@@ -89,6 +90,12 @@
                     <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Subtle}" FontSize="{StaticResource CaptionSize}" TextTrimming="CharacterEllipsis"/>
                   </StackPanel>
                 </DockPanel>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding IsDefault}" Value="True">
+                    <Setter TargetName="Letter" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Home" Property="Visibility" Value="Visible"/>
+                  </DataTrigger>
+                </DataTemplate.Triggers>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>

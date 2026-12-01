@@ -6,9 +6,10 @@ using ReshadeDBD.Selector;
 
 namespace ReshadeDBD.Windows;
 
+// One system-wide shortcut. Several can share a window as long as each has its own hotkey id range.
 internal sealed class GlobalShortcut : IDisposable
 {
-    private const int HotkeyId = 0x52D;
+    private readonly int hotkeyId;
     private readonly HwndSource source;
     private readonly Action open;
     private SelectorShortcut current = new(0);
@@ -35,9 +36,10 @@ internal sealed class GlobalShortcut : IDisposable
     [DllImport("user32.dll")] private static extern bool RegisterRawInputDevices(Device[] devices, uint count, uint size);
     [DllImport("user32.dll")] private static extern uint GetRawInputData(nint raw, uint command, out Packet packet, ref uint size, uint header);
 
-    public GlobalShortcut(HwndSource source, Action open)
+    public GlobalShortcut(HwndSource source, int hotkeyId, Action open)
     {
         this.source = source;
+        this.hotkeyId = hotkeyId;
         this.open = open;
         source.AddHook(Receive);
         activationTimeout.Tick += (_, _) => EndMouseActivation();
@@ -57,7 +59,7 @@ internal sealed class GlobalShortcut : IDisposable
     {
         current = value;
         if (value.VirtualKey == 0) return true;
-        if (!value.IsMouse) return RegisterHotKey(source.Handle, HotkeyId, (uint)value.Modifiers | 0x4000u, (uint)value.VirtualKey);
+        if (!value.IsMouse) return RegisterHotKey(source.Handle, hotkeyId, (uint)value.Modifiers | 0x4000u, (uint)value.VirtualKey);
         keyboardRaw = value.Modifiers != ModifierKeys.None && DeviceRegistration(6, true);
         if (value.Modifiers != ModifierKeys.None && !keyboardRaw) return false;
         mouseModifiers = Modifiers();
@@ -103,7 +105,7 @@ internal sealed class GlobalShortcut : IDisposable
         for (var modifiers = 0; modifiers <= heldModifiers; modifiers++)
         {
             if ((heldModifiers & modifiers) != modifiers) continue;
-            var id = HotkeyId + 1 + modifiers;
+            var id = hotkeyId + 1 + modifiers;
             if (!RegisterHotKey(source.Handle, id, (uint)modifiers | 0x4000u, (uint)key))
             {
                 EndMouseActivation();
@@ -125,14 +127,14 @@ internal sealed class GlobalShortcut : IDisposable
     {
         EndMouseActivation();
         middlePressed = false;
-        if (current.VirtualKey != 0 && !current.IsMouse) UnregisterHotKey(source.Handle, HotkeyId);
+        if (current.VirtualKey != 0 && !current.IsMouse) UnregisterHotKey(source.Handle, hotkeyId);
         if (mouseRaw) ListenForMouse(false);
         if (keyboardRaw) { DeviceRegistration(6, false); keyboardRaw = false; }
     }
 
     private nint Receive(nint window, int message, nint wParam, nint lParam, ref bool handled)
     {
-        if (message == 0x0312 && ((int)wParam == HotkeyId || activationIds.Contains((int)wParam)))
+        if (message == 0x0312 && ((int)wParam == hotkeyId || activationIds.Contains((int)wParam)))
         {
             handled = true;
             EndMouseActivation();

@@ -83,12 +83,8 @@ public partial class QuickSelectorWindow : Window
             Activate();
             if (!position)
             {
-                var shortcut = options.Shortcut;
-                if (!shortcut.IsMouse && shortcut.VirtualKey != 0 && shortcut.Modifiers == ModifierKeys.None)
-                {
-                    shell.SuspendShortcut();
-                    shortcutSuspended = true;
-                }
+                // A shortcut on a bare key would swallow that letter while typing a map.
+                shortcutSuspended = shell.SuspendShortcuts(bareKeysOnly: true);
                 Query.Focus();
                 Keyboard.Focus(Query);
                 Dispatcher.BeginInvoke(() => { if (IsActive && IsVisible) Keyboard.Focus(Query); }, DispatcherPriority.Input);
@@ -211,7 +207,7 @@ public partial class QuickSelectorWindow : Window
         if (shortcutSuspended)
         {
             shortcutSuspended = false;
-            shell.RestoreShortcut();
+            shell.RestoreShortcuts();
         }
         Results.ItemsSource = null;
     }

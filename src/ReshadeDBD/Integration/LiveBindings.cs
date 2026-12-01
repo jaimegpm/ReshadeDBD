@@ -24,7 +24,8 @@ public sealed class LiveBindings(GameInstallation game, string data)
         return slots[0].Key != slots[1].Key ? slots.ToArray() : [];
     }
 
-    public void Connect(Preset seed, int selectorKey)
+    // The app's own shortcut keys are reserved so ReShade never claims them.
+    public void Connect(Preset seed, params int[] reservedKeys)
     {
         ReShadeInstallation.EnsureGameClosed(game);
         var bindings = ReadBindings();
@@ -32,7 +33,7 @@ public sealed class LiveBindings(GameInstallation game, string data)
         bindings.RemoveAll(b => paths.Any(p => Owns(b.Path, p)));
         var blocked = bindings.Select(b => b.Keys[0]).Concat(IniSettings.Section(game.Config, "INPUT")
             .Where(s => s.Key.StartsWith("Key", StringComparison.OrdinalIgnoreCase)).Select(s => s.Value.Split(',')[0]))
-            .Select(s => int.TryParse(s, out var key) ? key : 0).Append(selectorKey).ToHashSet();
+            .Select(s => int.TryParse(s, out var key) ? key : 0).Concat(reservedKeys).ToHashSet();
         var available = Enumerable.Range(124, 12).Reverse().Where(k => !blocked.Contains(k)).Take(2).ToArray();
         if (available.Length != 2) throw new InvalidOperationException("ReShade needs two unused function keys between F13 and F24.");
         Directory.CreateDirectory(folder);

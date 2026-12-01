@@ -21,7 +21,7 @@
               </Style.Triggers>
             </Style>
           </ListBox.ItemContainerStyle>
-          <ListBoxItem Tag="Appearance" AutomationProperties.Name="Appearance"><DockPanel><ui:Icon Data="{StaticResource IconMonitor}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="Appearance" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
+          <ListBoxItem Tag="General" AutomationProperties.Name="General"><DockPanel><ui:Icon Data="{StaticResource IconMonitor}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="General" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
           <ListBoxItem Tag="Installation" AutomationProperties.Name="Installation"><DockPanel><ui:Icon Data="{StaticResource IconGame}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="Installation" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
           <ListBoxItem Tag="Quick selector" AutomationProperties.Name="Quick selector"><DockPanel><ui:Icon Data="{StaticResource IconSearch}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="Quick selector" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
           <ListBoxItem Tag="Map assignments" AutomationProperties.Name="Map assignments"><DockPanel><ui:Icon Data="{StaticResource IconMap}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="Map assignments" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
@@ -42,7 +42,10 @@
         <TextBlock x:Name="SubtitleText" Style="{StaticResource Body}" Margin="0,4,0,0"/>
         <ui:Notice x:Name="Message" IsClosable="True" Visibility="Collapsed" Margin="0,18,0,0" AutomationProperties.LiveSetting="Polite"/>
 
-        <StackPanel x:Name="Appearance" Margin="0,24,0,0">
+        <StackPanel x:Name="General" Margin="0,24,0,0">
+          <ui:SettingRow Icon="{StaticResource IconPower}" Header="Start with Windows" Description="Opens in the notification area when you sign in, ready for the shortcuts. It stays idle until you use it.">
+            <CheckBox x:Name="StartWithWindows" Checked="StartupChanged" Unchecked="StartupChanged" AutomationProperties.Name="Start with Windows"/>
+          </ui:SettingRow>
           <ui:SettingRow Icon="{StaticResource IconMonitor}" Header="Interface scale" Description="Ctrl with the mouse wheel, plus or minus also works. Ctrl+0 returns to 100%.">
             <StackPanel Orientation="Horizontal">
               <Button Style="{StaticResource Square}" ui:Ui.Icon="{StaticResource IconMinus}" Click="Smaller" ToolTip="Smaller" AutomationProperties.Name="Decrease interface scale"/>

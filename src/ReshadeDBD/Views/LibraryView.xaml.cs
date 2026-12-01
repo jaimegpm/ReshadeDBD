@@ -170,7 +170,7 @@ public partial class LibraryView : UserControl
         var index = new SelectorIndex(library, pack);
         var matches = PresetLibrary.Search(all, Search.Text).ToHashSet();
         var startup = shell.Integration?.StartupPath;
-        var entries = index.Presets.Where(r => matches.Contains(r.Preset)).Select(r => new PresetEntry(r.Preset, r.Title, Describe(r, index.Fallback),
+        var entries = index.Presets.Where(r => matches.Contains(r.Preset)).Select(r => new PresetEntry(r.Preset, r.Title, Describe(r),
             r.Photo, r.Initial, IsStartup(r.Preset, startup) ? Visibility.Visible : Visibility.Collapsed)).ToArray();
         var fallback = index.Fallback?.Name;
         PackCount.Text = Count(all.Length) + (fallback == null ? "" : "  ·  Default " + fallback);
@@ -187,12 +187,9 @@ public partial class LibraryView : UserControl
     }
 
     // The map a preset is known by, or where it sits when no map matches it.
-    private static string Describe(SelectorResult result, Preset? fallback)
-    {
-        if (result.Detail != result.Preset.RelativePath) return result.Detail;
-        if (result.Preset == fallback) return "Pack default";
-        return Path.GetDirectoryName(result.Preset.RelativePath) is { Length: > 0 } folder ? folder : "No map";
-    }
+    private static string Describe(SelectorResult result) =>
+        result.Detail != result.Preset.RelativePath ? result.Detail
+        : Path.GetDirectoryName(result.Preset.RelativePath) is { Length: > 0 } folder ? folder : "No map";
 
     private bool IsStartup(Preset preset, string? startup) => startup != null &&
         string.Equals(startup, Path.Combine(shell.Settings.Root, "Game presets", library.Active.Id, preset.RelativePath), StringComparison.OrdinalIgnoreCase);

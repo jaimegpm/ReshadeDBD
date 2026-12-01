@@ -4,6 +4,9 @@ namespace ReshadeDBD.Selector;
 
 public enum SearchMode { Map, Preset }
 
+// The two global shortcuts: one opens the quick selector, the other applies the pack default directly.
+public enum ShortcutKind { Selector, Default }
+
 public sealed record SelectorPosition(string Monitor, double X, double Y);
 
 public sealed record SelectorShortcut(int VirtualKey = 4, ModifierKeys Modifiers = ModifierKeys.Control)
@@ -31,5 +34,6 @@ public sealed record SelectorOptions
     public SearchMode Mode { get; init; } = SearchMode.Map;
     public bool Thumbnails { get; init; } = true;
     public SelectorShortcut Shortcut { get; init; } = new();
+    public SelectorShortcut DefaultShortcut { get; init; } = new(0);
     public SelectorPosition? Position { get; init; }
 }
