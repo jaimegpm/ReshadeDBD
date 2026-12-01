@@ -15,7 +15,9 @@ internal static class SelectorChecks
         check(auto.Title == "Autohaven Wreckers" && auto.Preset.Name == "AutoHeaven" && File.Exists(auto.Photo), "map search resolves the NL alias and a local thumbnail");
         check(index.Search(SearchMode.Map, "autohvaen").First().Title == auto.Title, "map search tolerates a transposed letter");
         check(index.Search(SearchMode.Map, "Lerys memorial").First().Title == "Léry's Memorial Institute", "map search ignores accents, punctuation and spaces");
-        check(index.Search(SearchMode.Map, "Trickster's Delusion").First().Preset.Name == "Tricksters delusion", "named maps without an album still match their presets");
+        check(index.Search(SearchMode.Map, "Trickster's Delusion").First().Preset.Name == "Tricksters delusion", "a map named in a preset file resolves to that preset");
+        check(index.Search(SearchMode.Map, "dead sands").First() is { Title: "Dead Sands", Preset.Name: "DeadSands_v2" } && File.Exists(index.Assignment("Hartshorne Mall")?.Photo),
+            "every current realm map has photos and Dead Sands uses its own preset");
         check(index.Search(SearchMode.Preset, "00.normal").First().Preset.Name == "00.NORMAL" &&
             index.Search(SearchMode.Preset, "Blood Lodge").Length == 0, "filename mode searches filenames independently of map assignments");
         check(index.Search(SearchMode.Map, "   ").Length == 0 && index.Search(SearchMode.Map, "zzqzz").Length == 0, "empty and unmatched queries have no selection");

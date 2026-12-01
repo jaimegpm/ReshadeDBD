@@ -4,4 +4,6 @@ Map screenshots were sourced from the Maps directory of Joolace/dbd-reshade, rev
 
 https://github.com/Joolace/dbd-reshade/tree/184020c311279a572717072dc125e4ec621458af/Maps
 
-The included NL and Comp Filters files are copies of the owner's installed preset packs. These presets retain their original contents.
+Dead Sands, Fallen Refuge, Freddy Fazbear's Pizza, Trickster's Delusion and Hartshorne Mall were captured in game by the owner without ReShade effects, cropped to 16:9 without the frame counter and encoded as JPEG at 1920 by 1080.
+
+The included NL and Comp Filters files are copies of the owner's installed preset packs. These presets retain their original contents. DeadSands_v2.ini and Nea7x_DeadSands.ini are unchanged copies of the Eyrie of Crows presets, because both maps share the same look.

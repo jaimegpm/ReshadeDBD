@@ -7,14 +7,14 @@ try
 {
     var store = new SettingsStore(Path.Combine(temp.FullName, "User"));
     var catalog = new PresetLibrary(store, Path.Combine(AppContext.BaseDirectory, "Assets"));
-    Check(catalog.Presets(catalog.Active).Length == 21, "NL contains 21 presets");
+    Check(catalog.Presets(catalog.Active).Length == 22, "NL contains 22 presets");
     var auto = PresetLibrary.Search(catalog.Presets(catalog.Active), "autohaven").Single();
     Check(auto.Name == "AutoHeaven", "map aliases resolve spelling differences in NL");
     catalog.Activate("compFilters");
-    Check(catalog.Presets(catalog.Active).Length == 26, "Comp Filters contains 26 presets");
+    Check(catalog.Presets(catalog.Active).Length == 27, "Comp Filters contains 27 presets");
     Check(PresetLibrary.Search(catalog.Presets(catalog.Active), "autohaven").Single().Name == "Nea7x_Autohaven", "search uses only the active pack");
     Check(!PresetLibrary.Search(catalog.Presets(catalog.Active), "00.NORMAL").Any(), "an empty search stays inside the pack");
-    Check(catalog.Maps.Length == 22 && catalog.Maps.Sum(m => m.Images.Length) == 110, "22 realms provide 110 local photos");
+    Check(catalog.Maps.Length == 27 && catalog.Maps.Sum(m => m.Images.Length) == 116, "27 map albums provide 116 local photos");
     Check(EffectRequirements.Read(auto.FilePath).Files.Count == 5, "preset reports its enabled effects");
 
     var source = Path.Combine(temp.FullName, "Imported");

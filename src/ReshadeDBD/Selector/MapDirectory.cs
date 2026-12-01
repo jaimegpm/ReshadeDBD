@@ -34,7 +34,6 @@ public static class MapDirectory
         ["Yamaoka Estate"] = ["Family Residence", "Sanctum of Wrath"]
     };
 
-    private static readonly string[] AdditionalMaps = ["Trickster's Delusion", "Freddy Fazbear's Pizza", "Fallen Refuge", "Dead Sands", "Hartshorne Mall"];
 
     public static SearchMap[] Open(Realm[] albums, IEnumerable<string> customNames)
     {
@@ -45,7 +44,7 @@ public static class MapDirectory
             foreach (var name in Locations.GetValueOrDefault(album.Name) ?? [])
                 maps[name] = new(name, album, album.Name, []);
         }
-        foreach (var name in AdditionalMaps.Concat(customNames))
+        foreach (var name in customNames)
             maps.TryAdd(name, new(name, null, null, []));
         return maps.Values.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
