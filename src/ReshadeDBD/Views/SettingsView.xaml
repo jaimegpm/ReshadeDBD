@@ -57,6 +57,7 @@
               <TextBlock x:Name="GamePath" Style="{StaticResource Secondary}"/>
               <WrapPanel Margin="0,14,0,0">
                 <Button Content="Choose folder" Click="Browse" Margin="0,0,7,0"/>
+                <Button Content="Choose executable" Click="BrowseExecutable" Margin="0,0,7,0"/>
                 <Button Content="Check again" Click="Check"/>
                 <Button Content="Launch game" Click="Launch" Margin="7,0,0,0"/>
               </WrapPanel>

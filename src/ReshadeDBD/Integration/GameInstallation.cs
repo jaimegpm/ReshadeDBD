@@ -9,8 +9,10 @@ namespace ReshadeDBD.Integration;
 public sealed record GameInstallation(string Store, string Root, string Binary, string? Runtime, string? Version)
 {
     public string Folder => Path.GetDirectoryName(Binary)!;
-    public string Config => Path.Combine(Folder, "ReShade.ini");
-    public bool Configured => Runtime != null && File.Exists(Config);
+    public string BaseFolder { get; init; } = Path.GetDirectoryName(Binary)!;
+    public string Config => Path.Combine(BaseFolder, "ReShade.ini");
+    public ReShadeState State => ReShadeCompatibility.Evaluate(Runtime != null, Version, File.Exists(Config));
+    public bool Configured => State == ReShadeState.Ready;
 
     public static GameInstallation? FromFolder(string? path)
     {
@@ -38,7 +40,10 @@ public sealed record GameInstallation(string Store, string Root, string Binary, 
                     continue;
                 var dll = new[] { "dxgi.dll", "d3d11.dll", "d3d12.dll" }.Select(n => Path.Combine(bin, n)).FirstOrDefault(p =>
                     File.Exists(p) && FileVersionInfo.GetVersionInfo(p).ProductName?.Contains("ReShade", StringComparison.OrdinalIgnoreCase) == true);
-                return new(name == "EGS" ? "Epic Games" : "Steam", parent.FullName, exe, dll, dll == null ? null : FileVersionInfo.GetVersionInfo(dll).ProductVersion);
+                var version = dll == null ? null : FileVersionInfo.GetVersionInfo(dll);
+                return new(name == "EGS" ? "Epic Games" : "Steam", parent.FullName, exe, dll,
+                    version is { ProductMajorPart: > 0 } ? $"{version.ProductMajorPart}.{version.ProductMinorPart}.{version.ProductBuildPart}" : version?.ProductVersion)
+                { BaseFolder = ReShadeCompatibility.BasePath(bin) };
             }
         }
         return null;

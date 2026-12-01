@@ -12,5 +12,6 @@
     <PackageReference Include="Velopack" Version="1.2.161" />
     <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
     <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Preview\ReShade.ini" Link="ReShade.ini" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

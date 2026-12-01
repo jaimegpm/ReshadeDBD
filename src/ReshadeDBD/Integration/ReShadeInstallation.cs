@@ -10,20 +10,17 @@ public sealed class ReShadeInstallation(GameInstallation game)
     public string? ActivePath => ResolvePreset(general.GetValueOrDefault("PresetPath"));
     public string? StartupPath => ResolvePreset(general.GetValueOrDefault("StartupPresetPath"));
     public string? ReadActivePath() => ResolvePreset(IniSettings.Section(game.Config, "GENERAL").GetValueOrDefault("PresetPath"));
-    private string? ResolvePreset(string? path) => string.IsNullOrWhiteSpace(path) ? null : Path.GetFullPath(path.Replace(",,", ","), game.Folder);
+    private string? ResolvePreset(string? path) => string.IsNullOrWhiteSpace(path) ? null : Path.GetFullPath(path.Replace(",,", ","), game.BaseFolder);
     public bool PerformanceMode => general.GetValueOrDefault("PerformanceMode") == "1";
 
     public string[] SearchPaths(bool shaders)
     {
         var key = shaders ? "EffectSearchPaths" : "TextureSearchPaths";
-        var standard = Path.Combine("reshade-shaders", shaders ? "Shaders" : "Textures", "**");
-        var configured = general.GetValueOrDefault(key);
-        return (string.IsNullOrWhiteSpace(configured) ? standard : configured).Replace(",,", "\0").Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => s.Trim().Replace('\0', ',')).Select(s =>
+        return IniSettings.Values(general.GetValueOrDefault(key, ".")).Where(s => s.Length > 0).Select(s =>
             {
-                var recursive = s.EndsWith("**", StringComparison.Ordinal);
-                var dir = recursive ? s[..^2].TrimEnd('\\', '/') : s;
-                var full = Path.GetFullPath(dir.Length == 0 ? "." : dir, game.Folder);
+                var recursive = Path.GetFileName(s) == "**";
+                var dir = recursive ? Path.GetDirectoryName(s) : s;
+                var full = Path.GetFullPath(string.IsNullOrEmpty(dir) ? "." : dir, game.BaseFolder);
                 return recursive ? Path.Combine(full, "**") : full;
             }).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
@@ -33,21 +30,15 @@ public sealed class ReShadeInstallation(GameInstallation game)
         var effects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var path in SearchPaths(true))
         {
-            var recursive = path.EndsWith("**", StringComparison.Ordinal);
+            var recursive = Path.GetFileName(path) == "**";
             var dir = recursive ? Path.GetDirectoryName(path)! : path;
             if (!Directory.Exists(dir))
                 continue;
-            foreach (var fx in Directory.EnumerateFiles(dir, "*.fx", new EnumerationOptions { RecurseSubdirectories = recursive, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
-                effects.Add(Path.GetFileName(fx));
+            foreach (var file in Directory.EnumerateFiles(dir, "*", new EnumerationOptions { RecurseSubdirectories = recursive, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+                if (Path.GetExtension(file).Equals(".fx", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(file).Equals(".addonfx", StringComparison.OrdinalIgnoreCase))
+                    effects.Add(Path.GetFileName(file));
         }
         return effects;
-    }
-
-    public static string[] RequiredEffects(string preset)
-    {
-        var techniques = IniSettings.Section(preset, "").GetValueOrDefault("Techniques", "");
-        return techniques.Split(',', StringSplitOptions.RemoveEmptyEntries).Where(t => t.Contains('@')).Select(t => t[(t.IndexOf('@') + 1)..].Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
     public void SetStartupDefault(Preset preset, Pack pack, string data)
@@ -67,7 +58,7 @@ public sealed class ReShadeInstallation(GameInstallation game)
 
     internal static void EnsureGameClosed(GameInstallation game)
     {
-        if (!game.Configured) throw new InvalidOperationException("Set up ReShade for this installation first.");
+        if (!game.Configured) throw new InvalidOperationException(ReShadeCompatibility.Describe(game.State));
         var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(game.Binary));
         try
         {

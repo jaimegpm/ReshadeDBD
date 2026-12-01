@@ -1,4 +1,3 @@
-using System.Text;
 using ReshadeDBD.Library;
 
 namespace ReshadeDBD.Integration;
@@ -68,30 +67,16 @@ public sealed class LiveBindings(GameInstallation game, string data)
     private string[] Paths() => [Path.Combine(folder, "A.ini"), Path.Combine(folder, "B.ini")];
 
     private bool Owns(string path, string expected) =>
-        string.Equals(Path.GetFullPath(path, game.Folder), expected, StringComparison.OrdinalIgnoreCase);
+        string.Equals(Path.GetFullPath(path, game.BaseFolder), expected, StringComparison.OrdinalIgnoreCase);
 
     private List<Binding> ReadBindings()
     {
         var general = IniSettings.Section(game.Config, "GENERAL");
-        var paths = SplitPaths(general.GetValueOrDefault("PresetShortcutPaths", ""));
+        var paths = IniSettings.Values(general.GetValueOrDefault("PresetShortcutPaths", ""));
         var keys = general.GetValueOrDefault("PresetShortcutKeys", "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (keys.Length != paths.Count * 4 || keys.Any(k => !byte.TryParse(k, out _)))
+        if (keys.Length != paths.Length * 4 || keys.Any(k => !byte.TryParse(k, out _)))
             throw new InvalidDataException("ReShade's existing preset shortcuts are incomplete. Review them in its overlay before connecting.");
         return paths.Select((p, i) => new Binding(p, keys[(4*i)..(4*i+4)])).ToList();
-    }
-
-    private static List<string> SplitPaths(string value)
-    {
-        var paths = new List<string>();
-        var part = new StringBuilder();
-        for (var i = 0; i < value.Length; i++)
-        {
-            if (value[i] != ',') part.Append(value[i]);
-            else if (i + 1 < value.Length && value[i + 1] == ',') { part.Append(','); i++; }
-            else { paths.Add(part.ToString()); part.Clear(); }
-        }
-        if (part.Length > 0) paths.Add(part.ToString());
-        return paths;
     }
 
     private void Write(List<Binding> bindings)

@@ -2,7 +2,12 @@
 param(
     [string]$Query = 'auto',
     [string]$Expected = 'Autohaven Wreckers',
+    [string]$ExpectedPresetFile,
     [switch]$ApplyToRunningGame,
+    [switch]$FromLibrary,
+    [switch]$ExpectClosedGame,
+    [switch]$ExpectNoMatch,
+    [ValidateRange(0,254)][int]$KeyboardOpener = 0,
     [switch]$ClickResult,
     [ValidateSet('Above','Below')][string]$Direction,
     [ValidateRange(1, 1000)][int]$ModifierLeadMs = 45,
@@ -22,6 +27,7 @@ public static class SelectorTestInput {
         [FieldOffset(20)] public uint MouseFlags;
     }
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(IntPtr kind, string title);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out int pid);
     [DllImport("user32.dll")] public static extern bool SetPhysicalCursorPos(int x, int y);
@@ -61,39 +67,76 @@ $processId = 0
 $initial = [SelectorTestInput]::GetForegroundWindow()
 [void][SelectorTestInput]::GetWindowThreadProcessId($initial, [ref]$processId)
 $process = Get-Process -Id $processId
-if ($ApplyToRunningGame -and $process.ProcessName -notlike 'DeadByDaylight*-Shipping') { throw 'Focus the running game before starting the live check.' }
+if ($ApplyToRunningGame -and !$FromLibrary -and $process.ProcessName -notlike 'DeadByDaylight*-Shipping') { throw 'Focus the running game before starting the live check.' }
+if ($FromLibrary -and (!$ApplyToRunningGame -or $process.ProcessName -ne 'ReshadeDBD')) { throw 'Start the live library check from the focused library.' }
 if (!$ApplyToRunningGame -and $process.ProcessName -ne 'ReshadeDBD') { throw 'Focus the library before starting the selector check.' }
 if ($ClickResult -and !$ApplyToRunningGame) { throw 'A result click applies a preset and requires the live check.' }
+if ($ExpectedPresetFile -and (!$ApplyToRunningGame -or !(Test-Path -LiteralPath $ExpectedPresetFile -PathType Leaf))) { throw 'Provide an existing preset for a live content check.' }
+if ($ExpectClosedGame -and (Get-Process -Name 'DeadByDaylight*-Shipping' -ErrorAction SilentlyContinue)) { throw 'Close the game before testing offline selection.' }
+if ($ExpectClosedGame -and ($ExpectNoMatch -or $ApplyToRunningGame)) { throw 'Choose one selection outcome.' }
 if ($ApplyToRunningGame) {
+    $gameProcess = if ($FromLibrary) { Get-Process -Name 'DeadByDaylight*-Shipping' | Select-Object -First 1 } else { $process }
+    if (!$gameProcess -or $gameProcess.MainWindowHandle -eq 0) { throw 'The target game window is unavailable.' }
+    $gameWindow = $gameProcess.MainWindowHandle
     $data = Join-Path $env:LOCALAPPDATA 'ReshadeDBD\Data'
     $game = (Get-Content -LiteralPath (Join-Path $data 'settings.json') -Raw | ConvertFrom-Json).GameFolder
-    $config = Join-Path $game ('DeadByDaylight\Binaries\' + ($process.ProcessName -split '-')[1] + '\ReShade.ini')
+    $config = Join-Path $game ('DeadByDaylight\Binaries\' + ($gameProcess.ProcessName -split '-')[1] + '\ReShade.ini')
     $startup = Read-Preset $config 'StartupPresetPath'
     $a = Join-Path $data 'Live presets\A.ini'
     $next = if ((Read-Preset $config 'PresetPath') -eq $a) { Join-Path $data 'Live presets\B.ini' } else { $a }
 }
 $timer = [Diagnostics.Stopwatch]::StartNew()
-[SelectorTestInput]::Key(17, $false)
-try {
-    Start-Sleep -Milliseconds $ModifierLeadMs
-    $timer.Restart()
-    [SelectorTestInput]::Middle($false)
-    Start-Sleep -Milliseconds 25
-    [SelectorTestInput]::Middle($true)
+if ($KeyboardOpener) {
+    [SelectorTestInput]::Key($KeyboardOpener, $false)
+    Start-Sleep -Milliseconds 35
+    [SelectorTestInput]::Key($KeyboardOpener, $true)
+} else {
+    [SelectorTestInput]::Key(17, $false)
+    try {
+        Start-Sleep -Milliseconds $ModifierLeadMs
+        $timer.Restart()
+        [SelectorTestInput]::Middle($false)
+        Start-Sleep -Milliseconds 25
+        [SelectorTestInput]::Middle($true)
+    }
+    finally { [SelectorTestInput]::Key(17, $true) }
 }
-finally { [SelectorTestInput]::Key(17, $true) }
 do {
     $handle = [SelectorTestInput]::FindWindow([IntPtr]::Zero, 'Quick selector')
     if ($handle -ne [IntPtr]::Zero -and [SelectorTestInput]::GetForegroundWindow() -eq $handle) { break }
     Start-Sleep -Milliseconds 15
 } while ($timer.ElapsedMilliseconds -lt 2500)
 Test-Focus $handle
-$focusTime = $timer.ElapsedMilliseconds
 $window = [Windows.Automation.AutomationElement]::FromHandle($handle)
-$queryBox = Find-Control $window 'Query'
-if (!$queryBox.Current.HasKeyboardFocus) { throw 'The query field did not receive keyboard focus.' }
+do {
+    $queryBox = Find-Control $window 'Query'
+    if ($queryBox -and $queryBox.Current.HasKeyboardFocus) { break }
+    Start-Sleep -Milliseconds 15
+} while ($timer.ElapsedMilliseconds -lt 2500)
+if (!$queryBox -or !$queryBox.Current.HasKeyboardFocus) { throw 'The query field did not receive keyboard focus.' }
+$focusTime = $timer.ElapsedMilliseconds
 $before = $queryBox.Current.BoundingRectangle.Top
-$queryBox.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Query)
+$value = $queryBox.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+if ($KeyboardOpener -and $Query -match '^[a-zA-Z]+$') {
+    foreach ($letter in $Query.ToUpperInvariant().ToCharArray()) {
+        [SelectorTestInput]::Key([int]$letter, $false)
+        [SelectorTestInput]::Key([int]$letter, $true)
+    }
+    Start-Sleep -Milliseconds 80
+    if ($value.Current.Value -ne $Query) { throw 'The opener intercepted a letter during search.' }
+} else { $value.SetValue($Query) }
+if ($ExpectNoMatch) {
+    $notice = Find-Control $window 'Notice'
+    if (!$notice -or $notice.Current.Name -notlike 'No matches*') { throw 'Expected an empty search.' }
+    [SelectorTestInput]::Key(13, $false)
+    [SelectorTestInput]::Key(13, $true)
+    Start-Sleep -Milliseconds 80
+    Test-Focus $handle
+    [SelectorTestInput]::Key(27, $false)
+    [SelectorTestInput]::Key(27, $true)
+    Write-Output 'PASS Empty search ignores Enter.'
+    return
+}
 $deadline = (Get-Date).AddSeconds(3)
 do {
     $list = Find-Control $window 'Results'
@@ -120,7 +163,7 @@ if ($Direction) {
     }
 }
 Test-Focus $handle
-$key = if ($ApplyToRunningGame) { 13 } else { 27 }
+$key = if ($ApplyToRunningGame -or $ExpectClosedGame) { 13 } else { 27 }
 if ($TypingDelayMs) { Start-Sleep -Milliseconds $TypingDelayMs; Test-Focus $handle }
 $timer.Restart()
 $appliedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
@@ -131,13 +174,19 @@ if ($ClickResult) {
     [SelectorTestInput]::Key($key, $true)
 }
 $confirmedMs = $null
+if ($ApplyToRunningGame -or $ExpectClosedGame) {
+    Start-Sleep -Milliseconds 90
+    if ([SelectorTestInput]::IsWindowVisible($handle)) { throw 'The selector stayed open after selection.' }
+}
 if ($ApplyToRunningGame) {
     do {
         Start-Sleep -Milliseconds 50
         $active = Read-Preset $config 'PresetPath'
     } while ($active -ne $next -and $timer.ElapsedMilliseconds -lt 6000)
-    if ($active -ne $next -or [SelectorTestInput]::GetForegroundWindow() -ne $initial) { throw 'The game did not confirm the requested live switch.' }
-    if ((Read-Preset $config 'StartupPresetPath') -ne $startup) { throw 'Live switching changed the startup preset.' }
+    if ($active -ne $next -or [SelectorTestInput]::GetForegroundWindow() -ne $gameWindow) { throw 'The game did not confirm the requested live switch with focus restored.' }
     $confirmedMs = $timer.ElapsedMilliseconds
+    if ($ExpectedPresetFile -and (Get-FileHash -LiteralPath $active).Hash -ne (Get-FileHash -LiteralPath $ExpectedPresetFile).Hash) { throw 'The active ReShade file differs from the selected preset.' }
+    if ($FromLibrary -and [SelectorTestInput]::IsWindowVisible($initial)) { throw 'The library remained visible after switching to the game.' }
+    if ((Read-Preset $config 'StartupPresetPath') -ne $startup) { throw 'Live switching changed the startup preset.' }
 }
 [pscustomobject]@{FirstResult=$Expected; FocusMilliseconds=$focusTime; AnchorTop=$before; Labels=$labels; AppliedAtUtcMs=$appliedAt; ReShadeConfirmedMs=$confirmedMs} | ConvertTo-Json -Compress

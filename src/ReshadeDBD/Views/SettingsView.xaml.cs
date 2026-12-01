@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using ReshadeDBD.Windows;
+using ReshadeDBD.Integration;
 
 namespace ReshadeDBD.Views;
 
@@ -26,12 +27,14 @@ public partial class SettingsView : UserControl
         var game = shell.Game;
         GameLabel.Text = game == null ? "Installation not found" : $"Detected on {game.Store}";
         GamePath.Text = game?.Binary ?? "Choose the Dead by Daylight installation folder from your Steam or Epic library.";
-        RuntimeLabel.Text = game?.Runtime != null ? $"ReShade {game.Version}" : "ReShade not detected";
-        RuntimeDetail.Text = game?.Configured == true ? $"Performance mode {(shell.Integration!.PerformanceMode ? "on" : "off")}   /   {shell.EffectCount} installed effects" : "ReShade needs its runtime and ReShade.ini beside the game executable.";
-        var missing = shell.LibraryPage.Selected is { } preset ? shell.MissingEffects(preset) : [];
-        SetupHelp.Text = game?.Configured == true && missing.Length == 0 ? "" : (missing.Length > 0 ? "Missing effects: " + string.Join(", ", missing) + ". " : "") +
-            "Open the official installer, select the game executable, choose DirectX 10/11/12 and install the required effects. Then select Check again.";
+        RuntimeLabel.Text = game?.Runtime == null ? "ReShade not detected" : $"ReShade {game.Version ?? "(unknown version)"}";
+        RuntimeDetail.Text = game == null ? $"Minimum version {ReShadeCompatibility.Minimum}." : ReShadeCompatibility.Describe(game.State);
+        if (game?.Configured == true && shell.Integration != null)
+            RuntimeDetail.Text += $"  /  Performance mode {(shell.Integration.PerformanceMode ? "on" : "off")}  /  {shell.Audit.InstalledCount} effect files found";
+        SetupHelp.Text = game == null ? "Locate the game before selecting its executable in the official setup." :
+            game.Configured ? "" : "In the official setup, select this executable and DirectX 10/11/12. Then choose Check again.";
         SetupHelp.Visibility = SetupHelp.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (Sections.SelectedIndex == 3) Assignments.Open(shell);
         UpdateText.Text = shell.UpdateStatus;
         var startup = shell.Integration?.StartupPath;
         StartupText.Text = "Game startup: " + (startup == null ? "Last used preset" : Path.GetFileNameWithoutExtension(startup));
@@ -69,7 +72,12 @@ public partial class SettingsView : UserControl
         if (dialog.ShowDialog(shell) == true)
             await shell.CheckGameAsync(dialog.FolderName);
     }
-    private void OfficialSetup(object sender, RoutedEventArgs e) => shell.Guard(() => Process.Start(new ProcessStartInfo("https://reshade.me/#download") { UseShellExecute = true }));
+    private void OfficialSetup(object sender, RoutedEventArgs e) => shell.Guard(() => Process.Start(new ProcessStartInfo(ReShadeCompatibility.SetupPage) { UseShellExecute = true }));
+    private async void BrowseExecutable(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = "Choose the Dead by Daylight shipping executable", Filter = "Dead by Daylight|DeadByDaylight*-Shipping.exe" };
+        if (dialog.ShowDialog(shell) == true) await shell.CheckGameAsync(dialog.FileName);
+    }
     private async void UpdateLocation(object sender, RoutedEventArgs e)
     {
         var value = InputDialog.Ask(shell, "Update location", "HTTPS address or shared release folder", shell.Settings.Current.UpdateSource ?? "", "Use location", 2048);

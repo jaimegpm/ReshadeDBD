@@ -4,12 +4,16 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using ReshadeDBD.Library;
+using ReshadeDBD.Integration;
 using ReshadeDBD.Storage;
 
 namespace ReshadeDBD.Views;
 
 public partial class LibraryView : UserControl
 {
+    public static readonly DependencyProperty AuditProperty = DependencyProperty.Register(nameof(Audit), typeof(EffectAudit), typeof(LibraryView));
+    public EffectAudit? Audit { get => (EffectAudit?)GetValue(AuditProperty); private set => SetValue(AuditProperty, value); }
+
     private MainWindow shell = null!;
     private PresetLibrary library = null!;
     private bool syncing;
@@ -47,6 +51,29 @@ public partial class LibraryView : UserControl
     }
 
     public void Reload() => RefreshPacks();
+
+    public void CatalogChanged()
+    {
+        Audit = shell.Audit;
+        PackCount.Text = $"{library.Presets(library.Active).Length} presets";
+        RefreshPresets();
+    }
+
+    private void PackEffects(object sender, RoutedEventArgs e) => shell.ReviewEffects(true);
+    private void PresetEffects(object sender, RoutedEventArgs e) => shell.ReviewEffects(false);
+
+    private async void AddPresets(object sender, RoutedEventArgs e)
+    {
+        var pack = library.Active;
+        var dialog = new OpenFileDialog { Title = "Add presets to " + pack.Name, Filter = "ReShade presets|*.ini", Multiselect = true };
+        if (dialog.ShowDialog(shell) != true) return;
+        try
+        {
+            await library.AddFilesAsync(pack, dialog.FileNames);
+            await shell.CheckGameAsync();
+        }
+        catch (Exception ex) { shell.Report(ex.Message); }
+    }
 
     private void SelectorClick(object sender, RoutedEventArgs e) => shell.OpenSelector();
 
@@ -118,17 +145,23 @@ public partial class LibraryView : UserControl
     public void RefreshStatus()
     {
         Status.Text = shell.ConnectionText;
+        InstallationButton.Content = shell.Game?.State switch
+        {
+            null => "Locate game", ReShadeState.Outdated => "Update ReShade",
+            ReShadeState.Missing or ReShadeState.MissingConfiguration or ReShadeState.UnknownVersion => "Set up ReShade", _ => "Installation"
+        };
         var ready = shell.Game?.Configured == true;
         PreviewButton.IsEnabled = ready && Selected != null;
         var startup = shell.Integration?.StartupPath;
         var target = Selected == null ? null : Path.Combine(shell.Settings.Root, "Game presets", library.Active.Id, Selected.RelativePath);
         var pinned = startup != null && string.Equals(startup, target, StringComparison.OrdinalIgnoreCase);
         ApplyButton.Content = pinned ? "Startup default" : "Set as startup default";
-        ApplyButton.IsEnabled = !pinned && ready && Selected != null && shell.MissingEffects(Selected).Length == 0;
+        ApplyButton.IsEnabled = !pinned && ready && Selected != null;
         if (Selected is not { } p)
             return;
-        var missing = shell.MissingEffects(p);
-        EffectsLabel.Text = !ready ? "Open Installation to set up ReShade." : missing.Length > 0 ? "Missing effects: " + string.Join(", ", missing) : "";
+        var report = shell.Audit.For(p);
+        EffectsLabel.Text = report.Summary + (report.Missing.Length == 0 ? "" : " Missing: " + string.Join(", ", report.Missing)) +
+            (report.Unqualified.Length == 0 ? "" : " Some techniques need runtime verification.");
     }
 
     private void RealmChanged(object sender, SelectionChangedEventArgs e)
@@ -200,6 +233,7 @@ public partial class LibraryView : UserControl
         {
             var pack = await library.ImportAsync(picker.FolderName);
             RefreshPacks();
+            await shell.CheckGameAsync();
             Status.Text = $"Imported {library.Presets(pack).Length} presets into {pack.Name}.";
         }
         catch (Exception ex) { shell.Report(ex.Message); }

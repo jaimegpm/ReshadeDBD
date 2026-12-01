@@ -18,10 +18,14 @@ public partial class MainWindow : Window
     public GameInstallation? Game { get; private set; }
     public ReShadeInstallation? Integration { get; private set; }
     public string UpdateStatus { get; private set; } = "Checking for updates...";
-    public int EffectCount => effects.Count;
+    public EffectAudit Audit { get; private set; } = new();
+    public event Action? AuditUpdated;
     public string ConnectionText { get; private set; } = "Looking for Dead by Daylight...";
-    private HashSet<string> effects = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, string[]> required = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SemaphoreSlim auditGate = new(1, 1);
+    private readonly EffectFileMonitor monitor;
+    private readonly HashSet<string> changedPresets = new(StringComparer.OrdinalIgnoreCase);
+    private bool fullAudit;
+    private string? pendingFolder;
     private readonly TrayIcon tray;
     private readonly WindowPreferences preferences;
     private readonly PreviewController viewer;
@@ -37,6 +41,7 @@ public partial class MainWindow : Window
         Settings = settings;
         Library = library;
         InitializeComponent();
+        monitor = new EffectFileMonitor(Dispatcher, changed => _ = CheckGameAsync(changed: changed));
         LibraryPage.Connect(this);
         viewer = new PreviewController(settings.Root);
         preferences = new WindowPreferences(this, settings, false, percent =>
@@ -86,49 +91,68 @@ public partial class MainWindow : Window
         SettingsPage.Refresh();
     }
 
-    public async Task CheckGameAsync(string? manual = null)
+    public async Task CheckGameAsync(string? manual = null, string[]? changed = null)
     {
+        if (manual != null) pendingFolder = manual;
+        if (changed == null) fullAudit = true;
+        else changedPresets.UnionWith(changed);
         var request = ++detection;
+        await auditGate.WaitAsync();
         try
         {
+            if (request != detection || exiting) return;
             var saved = Settings.Current.GameFolder;
+            var packs = Library.Packs.ToArray();
+            manual = pendingFolder;
+            var previous = fullAudit ? new EffectAudit() : Audit;
+            var edited = changedPresets.ToHashSet(StringComparer.OrdinalIgnoreCase);
             var result = await Task.Run(() =>
             {
                 var game = manual == null ? GameLocator.Discover(saved) : GameInstallation.FromFolder(manual);
-                var runtime = game?.Configured == true ? new ReShadeInstallation(game) : null;
-                return (game, runtime, installed: runtime?.InstalledEffects() ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                var runtime = game?.Runtime != null && File.Exists(game.Config) ? new ReShadeInstallation(game) : null;
+                var catalog = Library.ReadCatalog(packs);
+                return (game, runtime, catalog, audit: EffectAudit.Scan(catalog, runtime?.InstalledEffects(), previous, edited));
             });
-            if (request != detection)
-                return;
+            if (request != detection || exiting) return;
+            pendingFolder = null;
             if (manual != null && result.game == null)
             {
-                Report("Choose the Dead by Daylight folder containing DeadByDaylight and its Binaries folder.");
+                Report("Choose the Dead by Daylight installation folder or its shipping executable.");
                 return;
             }
             Game = result.game;
             Integration = result.runtime;
-            effects = result.installed;
-            if (Game != null)
+            Audit = result.audit;
+            fullAudit = false;
+            changedPresets.Clear();
+            Library.UseCatalog(result.catalog);
+            if (Game != null && Game.Root != Settings.Current.GameFolder)
                 Settings.Change(s => s with { GameFolder = Game.Root });
-            ConnectionText = Game == null ? "Game not found. Choose an installation." : Game.Configured ? $"{Game.Store}   /   ReShade {Game.Version}" : $"{Game.Store}   /   ReShade setup required";
+            ConnectionText = Game == null ? "Game not found. Choose an installation." : Game.Configured ?
+                $"{Game.Store}   /   ReShade {Game.Version}" : ReShadeCompatibility.Describe(Game.State);
+            monitor.Observe(Library.ManagedRoot, Game, Integration);
+            LibraryPage.CatalogChanged();
+            AuditUpdated?.Invoke();
         }
         catch (Exception ex)
         {
-            if (request != detection) return;
-            ConnectionText = ex.Message;
+            if (request != detection || exiting) return;
+            ConnectionText = "Could not check the installation: " + ex.Message;
         }
+        finally { auditGate.Release(); }
         LibraryPage.RefreshStatus();
         SettingsPage.Refresh();
     }
-    public string[] MissingEffects(Preset preset)
+
+    public void ReviewEffects(bool pack)
     {
-        if (!required.TryGetValue(preset.FilePath, out var names))
-            required[preset.FilePath] = names = ReShadeInstallation.RequiredEffects(preset.FilePath);
-        return names.Where(n => !effects.Contains(n)).ToArray();
+        if (!pack && LibraryPage.Selected == null) return;
+        new EffectDetailsWindow(this, Library.Active, pack ? null : LibraryPage.Selected).ShowDialog();
     }
+
     public void Apply(Preset preset)
     {
-        if (Integration == null)
+        if (Game?.Configured != true || Integration == null)
             return;
         if (MessageBox.Show(this, $"Always start Dead by Daylight with {preset.Name}? You can switch presets during play. ReShade will keep this startup default.", "Change startup preset", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
@@ -237,15 +261,22 @@ public partial class MainWindow : Window
         Workspace.Width = Math.Max(Workspace.MinWidth, Math.Floor(Viewport.ActualWidth / UiScale.ScaleX));
         Workspace.Height = Math.Max(Workspace.MinHeight, Math.Floor(Viewport.ActualHeight / UiScale.ScaleY));
     }
-    protected override void OnClosing(CancelEventArgs e)
+    public void HideToTray()
     {
+        if (!IsVisible) return;
         preferences.Save();
         _ = viewer.CloseAsync();
+        Hide();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
         if (!exiting)
         {
             e.Cancel = true;
-            Hide();
+            HideToTray();
         }
+        else preferences.Save();
         base.OnClosing(e);
     }
 
@@ -263,6 +294,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        monitor.Dispose();
         tray.Dispose();
         base.OnClosed(e);
     }

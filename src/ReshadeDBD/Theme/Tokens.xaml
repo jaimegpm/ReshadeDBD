@@ -11,6 +11,7 @@
   <SolidColorBrush x:Key="Muted" Color="#cdcdcd"/>
   <SolidColorBrush x:Key="Subtle" Color="#afafaf"/>
   <SolidColorBrush x:Key="Accent" Color="#3a83f7"/>
+  <SolidColorBrush x:Key="Attention" Color="#e8bd7d"/>
   <SolidColorBrush x:Key="Scrim" Color="#b8000000"/>
   <SolidColorBrush x:Key="SelectorGlass" Color="#EC18191C"/>
   <SolidColorBrush x:Key="SelectorEdge" Color="#955D83BD"/>

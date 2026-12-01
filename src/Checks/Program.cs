@@ -15,7 +15,7 @@ try
     Check(PresetLibrary.Search(catalog.Presets(catalog.Active), "autohaven").Single().Name == "Nea7x_Autohaven", "search uses only the active pack");
     Check(!PresetLibrary.Search(catalog.Presets(catalog.Active), "00.NORMAL").Any(), "an empty search stays inside the pack");
     Check(catalog.Maps.Length == 22 && catalog.Maps.Sum(m => m.Images.Length) == 110, "22 realms provide 110 local photos");
-    Check(ReShadeInstallation.RequiredEffects(auto.FilePath).Length == 5, "preset reports its enabled effects");
+    Check(EffectRequirements.Read(auto.FilePath).Files.Count == 5, "preset reports its enabled effects");
 
     var source = Path.Combine(temp.FullName, "Imported");
     Directory.CreateDirectory(Path.Combine(source, "sub"));
@@ -68,7 +68,8 @@ try
     var fixture = detected! with
     {
         Runtime = Path.Combine(detected!.Folder, "dxgi.dll"),
-        Binary = Path.Combine(detected.Folder, "Isolated-DBD-check.exe")
+        Binary = Path.Combine(detected.Folder, "Isolated-DBD-check.exe"),
+        Version = "6.0.0"
     };
     var config = "[GENERAL]\r\nPresetPath=old.ini\r\nStartupPresetPath=old.ini\r\nPerformanceMode=1\r\n[INPUT]\r\nKeyEffects=4,0,0,0\r\n";
     File.WriteAllText(fixture.Config, config);
@@ -87,6 +88,7 @@ try
     SelectorChecks.Search(store, catalog, Check);
     SelectorChecks.Placement(Check);
     SelectorChecks.Connection(fixture, GameInstallation.FromFolder(epicRoot)!, epic, Path.Combine(store.Root, "Selector, binding checks"), auto, catalog.Packs[0], Check);
+    await EffectChecks.Run(fixture, catalog, imported, temp.FullName, Check);
     Console.WriteLine("All checks passed.");
 }
 finally { temp.Delete(true); }

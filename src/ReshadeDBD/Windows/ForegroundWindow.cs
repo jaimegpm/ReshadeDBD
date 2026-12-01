@@ -63,6 +63,15 @@ internal static class ForegroundWindow
         return GetForegroundWindow() == window || SetForegroundWindow(window);
     }
 
+    public static void FinishGameActivation(nint target, GameInstallation game)
+    {
+        var current = GetForegroundWindow();
+        if (current == target) return;
+        GetWindowThreadProcessId(current, out var process);
+        // Keep a deliberate switch to another application while ReShade confirms the preset.
+        if ((current == 0 || process == Environment.ProcessId) && IsGame(target, game)) Activate(target);
+    }
+
     public static bool Tap(int key)
     {
         NativeInput[] input = [new() { Type = 1, Key = (ushort)key }, new() { Type = 1, Key = (ushort)key, Flags = 2 }];

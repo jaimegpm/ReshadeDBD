@@ -27,7 +27,9 @@ public partial class SelectorSettingsView : UserControl
         if (!recording)
         {
             Record.Content = options.Shortcut.Label;
-            ShortcutHelp.Text = window.ShortcutStatus ?? "Choose a keyboard shortcut or middle click. The tray menu also opens the selector.";
+            ShortcutHelp.Text = window.ShortcutStatus ?? (options.Shortcut is { IsMouse: false, VirtualKey: > 0, Modifiers: ModifierKeys.None }
+                ? "This key opens the selector across Windows. You can type it normally in the search bar."
+                : "Choose a keyboard shortcut or middle click. The tray menu also opens the selector.");
         }
         connected = false;
         try

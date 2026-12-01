@@ -20,6 +20,8 @@ public partial class QuickSelectorWindow : Window
     private readonly MainWindow shell;
     private SelectorIndex? index;
     private Pack? indexedPack;
+    private int indexedRevision;
+    private bool shortcutSuspended;
     private SelectorLayout? placement;
     private nint previous;
     private ModifierKeys opener;
@@ -46,10 +48,11 @@ public partial class QuickSelectorWindow : Window
             editing = position;
             var options = shell.Settings.Current.Selector;
             var pack = shell.Library.Active;
-            if (!ReferenceEquals(pack, indexedPack))
+            if (!ReferenceEquals(pack, indexedPack) || indexedRevision != shell.Library.Revision)
             {
                 index = new SelectorIndex(shell.Library, pack);
                 indexedPack = pack;
+                indexedRevision = shell.Library.Revision;
             }
             ShowPictures = options.Thumbnails;
             Query.Clear();
@@ -75,6 +78,12 @@ public partial class QuickSelectorWindow : Window
             Activate();
             if (!position)
             {
+                var shortcut = options.Shortcut;
+                if (!shortcut.IsMouse && shortcut.VirtualKey != 0 && shortcut.Modifiers == ModifierKeys.None)
+                {
+                    shell.SuspendShortcut();
+                    shortcutSuspended = true;
+                }
                 Query.Focus();
                 Keyboard.Focus(Query);
                 Dispatcher.BeginInvoke(() => { if (IsActive && IsVisible) Keyboard.Focus(Query); }, DispatcherPriority.Input);
@@ -152,26 +161,27 @@ public partial class QuickSelectorWindow : Window
     private async void Apply(SelectorResult result)
     {
         if (applying) return;
+        applying = true;
         try
         {
             var game = shell.Game ?? throw new InvalidOperationException("Choose your game in Settings, then open the selector again.");
-            if (!game.Configured) throw new InvalidOperationException("Set up ReShade under Installation first.");
-            var slots = new LiveBindings(game, shell.Settings.Root).Read();
-            if (slots.Length == 0) throw new InvalidOperationException("Open Settings > Quick selector and choose Connect ReShade before playing.");
-            var missing = shell.MissingEffects(result.Preset);
-            if (missing.Length > 0) throw new InvalidOperationException("Missing effects: " + string.Join(", ", missing));
             var target = ForegroundWindow.FindGame(game, previous);
-            if (target == 0) throw new InvalidOperationException("Start Dead by Daylight to apply this preset.");
-            applying = true;
-            if (!ForegroundWindow.Activate(target)) throw new InvalidOperationException("Focus the game and reopen the selector.");
+            if (target == 0) throw new InvalidOperationException("No Dead by Daylight window is open. Use Preview with ReShade in the library to try this preset.");
+            if (!game.Configured) throw new InvalidOperationException(ReShadeCompatibility.Describe(game.State));
+            var slots = new LiveBindings(game, shell.Settings.Root).Read();
+            if (slots.Length == 0) throw new InvalidOperationException("Connect ReShade under Settings > Quick selector before playing.");
+            if (!ForegroundWindow.Activate(target)) throw new InvalidOperationException("Windows could not focus the game. Focus it and reopen the selector.");
             Dismiss(false);
+            shell.HideToTray();
             await LivePresetSwitch.ApplyAsync(game, result.Preset, slots, target, opener);
-            shell.SetSelectorStatus("Applied " + result.Preset.Name);
+            ForegroundWindow.FinishGameActivation(target, game);
+            var missing = shell.Audit.For(result.Preset).Missing.Length;
+            shell.SetSelectorStatus("Applied " + result.Preset.Name + (missing == 0 ? "" : $" with {missing} missing effect files."));
         }
         catch (Exception ex)
         {
-            if (IsVisible) SetResults([], ex.Message);
-            else shell.SetSelectorStatus(ex.Message, true);
+            Dismiss(true);
+            shell.SetSelectorStatus(ex.Message, true);
         }
         finally { applying = false; }
     }
@@ -203,6 +213,11 @@ public partial class QuickSelectorWindow : Window
         if (!IsVisible) return;
         if (restore) ForegroundWindow.Activate(previous);
         Hide();
+        if (shortcutSuspended)
+        {
+            shortcutSuspended = false;
+            shell.RestoreShortcut();
+        }
         Results.ItemsSource = null;
     }
 }

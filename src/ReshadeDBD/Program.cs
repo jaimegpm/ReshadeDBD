@@ -69,7 +69,7 @@ internal static class Program
         {
             var game = GameInstallation.FromFolder(args[4]) ?? throw new InvalidDataException("The selected game installation is unavailable.");
             if (!game.Configured)
-                throw new InvalidDataException("ReShade is not configured for this installation.");
+                throw new InvalidDataException(ReShadeCompatibility.Describe(game.State));
             var pack = library.Packs.Single(p => p.Id == args[1]);
             using var close = EventWaitHandle.OpenExisting(args[6]);
             using var parent = Process.GetProcessById(int.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture));

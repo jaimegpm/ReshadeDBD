@@ -1,4 +1,5 @@
 using ReshadeDBD.Storage;
+using ReshadeDBD.Integration;
 
 namespace ReshadeDBD.Library;
 
@@ -25,7 +26,9 @@ public sealed record Preset(string RelativePath, string FilePath, Realm? Map)
 public sealed class PresetLibrary(SettingsStore settings, string assets)
 {
     public Realm[] Maps { get; } = MapCatalog.Open(assets);
-    private readonly Dictionary<string, Preset[]> cache = new(StringComparer.Ordinal);
+    private Dictionary<string, Preset[]> cache = new(StringComparer.Ordinal);
+    public string ManagedRoot { get; } = Path.Combine(settings.Root, "Packs");
+    public int Revision { get; private set; }
     public Pack Active => settings.Current.Packs.First(p => p.Id == settings.Current.ActivePack);
     public IReadOnlyList<Pack> Packs => settings.Current.Packs;
     public string Folder(Pack pack) => Path.Combine(pack.Bundled ? assets : settings.Root, "Packs", pack.Id);
@@ -34,11 +37,38 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
     {
         if (cache.TryGetValue(pack.Id, out var presets))
             return presets;
-        var root = Folder(pack);
-        if (!Directory.Exists(root))
-            return [];
-        return cache[pack.Id] = Enumerate(root).Order(StringComparer.OrdinalIgnoreCase)
-            .Select(f => new Preset(Path.GetRelativePath(root, f), f, MapCatalog.Match(Path.GetFileNameWithoutExtension(f), Maps))).ToArray();
+        return cache[pack.Id] = ReadPack(pack);
+    }
+
+    private Preset[] ReadPack(Pack pack)
+    {
+        var roots = pack.Bundled ? new[] { Folder(pack), Path.Combine(ManagedRoot, pack.Id) } : [Folder(pack)];
+        var entries = new Dictionary<string, Preset>(StringComparer.OrdinalIgnoreCase);
+        foreach (var root in roots.Where(Directory.Exists))
+        {
+            foreach (var file in Enumerate(root, true))
+            {
+                try
+                {
+                    if ((!pack.Bundled || root != roots[0]) && !EffectRequirements.IsPreset(file)) continue;
+                }
+                catch (FileNotFoundException) { continue; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+
+                var relative = Path.GetRelativePath(root, file);
+                if (!entries.ContainsKey(relative))
+                    entries.Add(relative, new(relative, file, MapCatalog.Match(Path.GetFileNameWithoutExtension(file), Maps)));
+            }
+        }
+        return entries.Values.OrderBy(p => p.RelativePath, StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    public Dictionary<string, Preset[]> ReadCatalog(IEnumerable<Pack> packs) => packs.ToDictionary(p => p.Id, ReadPack, StringComparer.Ordinal);
+
+    public void UseCatalog(Dictionary<string, Preset[]> catalog)
+    {
+        cache = catalog;
+        Revision++;
     }
 
     public void Activate(string id) => settings.Change(s => s with { ActivePack = s.Packs.Single(p => p.Id == id).Id });
@@ -118,7 +148,7 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
         {
             await Task.Run(() =>
             {
-                var files = Enumerate(folder).Where(IsPreset).ToArray();
+                var files = Enumerate(folder).Where(EffectRequirements.IsPreset).ToArray();
                 if (files.Length == 0)
                     throw new InvalidDataException("This folder contains no ReShade preset files.");
                 foreach (var file in files)
@@ -142,6 +172,44 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
         }
     }
 
+    public async Task AddFilesAsync(Pack pack, string[] paths)
+    {
+        if (paths.Length == 0) return;
+        var folder = Path.Combine(ManagedRoot, pack.Id);
+        await Task.Run(() =>
+        {
+            var existing = ReadPack(pack).Select(p => p.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var staging = Directory.CreateDirectory(Path.Combine(settings.Root, "import-" + Guid.NewGuid().ToString("N")));
+            var added = new List<string>();
+            try
+            {
+                foreach (var path in paths)
+                {
+                    var name = Path.GetFileName(path);
+                    if (!Path.GetExtension(name).Equals(".ini", StringComparison.OrdinalIgnoreCase) || !EffectRequirements.IsPreset(path))
+                        throw new InvalidDataException($"{name} is not a ReShade preset.");
+                    if (!existing.Add(name)) throw new InvalidDataException($"{name} already exists in this pack.");
+                    File.Copy(path, Path.Combine(staging.FullName, name));
+                }
+                Directory.CreateDirectory(folder);
+                foreach (var file in staging.EnumerateFiles())
+                {
+                    var destination = Path.Combine(folder, file.Name);
+                    File.Move(file.FullName, destination);
+                    added.Add(destination);
+                }
+            }
+            catch
+            {
+                foreach (var file in added) File.Delete(file);
+                throw;
+            }
+            finally { staging.Delete(true); }
+        });
+        cache.Remove(pack.Id);
+        Revision++;
+    }
+
     public static IEnumerable<Preset> Search(IEnumerable<Preset> presets, string query)
     {
         var key = MapCatalog.Normalize(query);
@@ -151,14 +219,9 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
             .Where(p => p.Score > 0).OrderByDescending(p => p.Score).ThenBy(p => p.Preset.Name, StringComparer.OrdinalIgnoreCase).Select(p => p.Preset);
     }
 
-    public static IEnumerable<string> Enumerate(string folder) => Directory.EnumerateFiles(folder, "*.ini",
-        new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false });
+    public static IEnumerable<string> Enumerate(string folder, bool ignoreInaccessible = false) => Directory.EnumerateFiles(folder, "*.ini",
+        new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = ignoreInaccessible });
 
-    private static bool IsPreset(string path)
-    {
-        var root = Integration.IniSettings.Section(path, "");
-        return root.ContainsKey("Techniques") || root.ContainsKey("TechniqueSorting");
-    }
     private string ValidateName(string name, string? id)
     {
         name = name.Trim();

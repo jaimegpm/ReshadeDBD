@@ -27,6 +27,20 @@ internal static class IniSettings
         return entries;
     }
 
+    public static string[] Values(string value)
+    {
+        var result = new List<string>();
+        var part = new StringBuilder();
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (value[i] != ',') part.Append(value[i]);
+            else if (i + 1 < value.Length && value[i + 1] == ',') { part.Append(','); i++; }
+            else { result.Add(part.ToString().Trim()); part.Clear(); }
+        }
+        if (part.Length > 0) result.Add(part.ToString().Trim());
+        return result.ToArray();
+    }
+
     public static void WriteGeneral(string file, Dictionary<string, string> changes, string data)
     {
         using var reader = new StreamReader(file, new UTF8Encoding(false), true);
