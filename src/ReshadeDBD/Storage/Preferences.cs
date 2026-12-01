@@ -1,9 +1,14 @@
 using System.Text.Json;
+using ReshadeDBD.Selector;
 
 namespace ReshadeDBD.Storage;
 
 public sealed record Pack(string Id, string Name, bool Bundled, string? Selection = null)
 {
+    public string? DefaultPreset { get; init; }
+    public string[] CustomMaps { get; init; } = [];
+    public Dictionary<string, string> MapAssignments { get; init; } = [];
+    public Dictionary<string, string> MapPhotos { get; init; } = [];
     public override string ToString() => Name;
 }
 public sealed record Placement(string Monitor, double X, double Y, double Width, double Height, bool Maximized);
@@ -15,6 +20,7 @@ public sealed record Preferences
     public string? UpdateSource { get; init; }
     public string? Realm { get; init; }
     public int Zoom { get; init; } = 100;
+    public SelectorOptions Selector { get; init; } = new();
     public bool GuideSeen { get; init; }
     public Placement? Window { get; init; }
     public Placement? PreviewWindow { get; init; }

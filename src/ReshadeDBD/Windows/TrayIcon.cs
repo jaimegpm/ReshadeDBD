@@ -9,7 +9,7 @@ internal sealed class TrayIcon : IDisposable
     private readonly Forms.ContextMenuStrip menu;
     private readonly Forms.NotifyIcon icon;
 
-    public TrayIcon(Action show, Action settings, Action exit)
+    public TrayIcon(Action show, Action selector, Action settings, Action exit)
     {
         menu = new Forms.ContextMenuStrip
         {
@@ -22,11 +22,14 @@ internal sealed class TrayIcon : IDisposable
             Font = new Font("Segoe UI", 10)
         };
         Add("Open library", show);
+        Add("Quick selector", selector);
         Add("Settings", settings);
         Add("Exit", exit);
         icon = new Forms.NotifyIcon { Icon = SystemIcons.Application, Text = "ReshadeDBD", ContextMenuStrip = menu, Visible = true };
         icon.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) show(); };
     }
+
+    public void Notify(string message) => icon.ShowBalloonTip(4500, "ReshadeDBD", message, Forms.ToolTipIcon.Info);
 
     private void Add(string name, Action action)
     {

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Security.Cryptography;
 
 namespace ReshadeDBD.Integration;
 
@@ -26,7 +27,7 @@ internal static class IniSettings
         return entries;
     }
 
-    public static void SetPreset(string file, string preset)
+    public static void WriteGeneral(string file, Dictionary<string, string> changes, string data)
     {
         using var reader = new StreamReader(file, new UTF8Encoding(false), true);
         var original = reader.ReadToEnd();
@@ -43,28 +44,26 @@ internal static class IniSettings
         var end = lines.FindIndex(start + 1, l => l.TrimStart().StartsWith('['));
         if (end < 0)
             end = lines.Count;
-        var seen = false;
+        var remaining = new Dictionary<string, string>(changes, StringComparer.OrdinalIgnoreCase);
         for (var i = start + 1; i < end; i++)
         {
-            var line = lines[i].Trim();
+            var line = lines[i];
             var split = line.IndexOf('=');
-            if (split < 0)
-                continue;
+            if (split < 0) continue;
             var key = line[..split].Trim();
-            if (key.Equals("PresetPath", StringComparison.OrdinalIgnoreCase))
-            {
-                lines[i] = "PresetPath=" + preset;
-                seen = true;
-            }
-            if (key.Equals("StartupPresetPath", StringComparison.OrdinalIgnoreCase) && line[(split + 1)..].Trim().Length > 0)
-                lines[i] = "StartupPresetPath=" + preset;
+            if (!changes.TryGetValue(key, out var value)) continue;
+            lines[i] = line[..(split + 1)] + value;
+            remaining.Remove(key);
         }
-        if (!seen)
-            lines.Insert(start + 1, "PresetPath=" + preset);
+        lines.InsertRange(start + 1, remaining.Select(pair => pair.Key + "=" + pair.Value));
         var temp = file + ".ReshadeDBD-" + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             File.WriteAllText(temp, string.Join(delimiter, lines), encoding);
+            var backupFolder = Directory.CreateDirectory(Path.Combine(data, "Backups")).FullName;
+            var location = SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(file).ToUpperInvariant()));
+            var backup = Path.Combine(backupFolder, $"ReShade-{Convert.ToHexString(location.AsSpan(0, 8))}-original.ini");
+            if (!File.Exists(backup)) File.Copy(file, backup);
             File.Replace(temp, file, file + ".ReshadeDBD.bak", true);
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }

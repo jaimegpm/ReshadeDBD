@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
+using ReshadeDBD.Selector;
 using ReshadeDBD.Integration;
 using ReshadeDBD.Library;
 using ReshadeDBD.Preview;
@@ -26,6 +28,9 @@ public partial class MainWindow : Window
     private readonly SemaphoreSlim updateCheck = new(1, 1);
     private bool exiting;
     private int detection;
+    private GlobalShortcut? shortcut;
+    private QuickSelectorWindow? selector;
+    public string? ShortcutStatus { get; private set; }
 
     public MainWindow(SettingsStore settings, PresetLibrary library)
     {
@@ -41,7 +46,12 @@ public partial class MainWindow : Window
             SettingsPage.Refresh();
         });
         Guide.Finished += () => settings.Change(s => s with { GuideSeen = true });
-        tray = new TrayIcon(ShowLibraryWindow, () => { ShowLibraryWindow(); OpenSettings(); }, Exit);
+        SourceInitialized += (_, _) =>
+        {
+            shortcut = new GlobalShortcut((HwndSource)PresentationSource.FromVisual(this)!, () => OpenSelector(false, Settings.Current.Selector.Shortcut.Modifiers));
+            RestoreShortcut();
+        };
+        tray = new TrayIcon(ShowLibraryWindow, () => OpenSelector(), () => { ShowLibraryWindow(); OpenSettings(); }, Exit);
         Application.Current.SessionEnding += (_, _) => { exiting = true; preferences.Save(); _ = viewer.CloseAsync(); };
         Loaded += async (_, _) =>
         {
@@ -120,17 +130,57 @@ public partial class MainWindow : Window
     {
         if (Integration == null)
             return;
-        if (MessageBox.Show(this, $"Use {preset.Name} the next time Dead by Daylight starts? Your current ReShade configuration will be backed up.", "Change startup preset", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (MessageBox.Show(this, $"Always start Dead by Daylight with {preset.Name}? You can switch presets during play. ReShade will keep this startup default.", "Change startup preset", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
         Guard(() =>
         {
-            Integration.ApplyForNextLaunch(preset, Library.Active, Settings.Root);
+            Integration.SetStartupDefault(preset, Library.Active, Settings.Root);
             Integration = new ReShadeInstallation(Game!);
             ConnectionText = $"Startup preset: {preset.Name}";
             LibraryPage.RefreshStatus();
             SettingsPage.Refresh();
         });
     }
+
+    public void OpenSelector(bool position = false, ModifierKeys opener = ModifierKeys.None)
+    {
+        if (exiting) return;
+        Guard(() =>
+        {
+            selector ??= new QuickSelectorWindow(this);
+            selector.Open(position, opener);
+        });
+    }
+
+    public void SuspendShortcut() => shortcut?.Bind(new SelectorShortcut(0));
+
+    public void RestoreShortcut()
+    {
+        ShortcutStatus = shortcut?.Bind(Settings.Current.Selector.Shortcut) == false
+            ? "Windows could not register this shortcut. Choose another or use the tray menu." : null;
+    }
+
+    public void ChangeShortcut(SelectorShortcut choice)
+    {
+        try
+        {
+            if (Game?.Configured == true && new LiveBindings(Game, Settings.Root).Read().Any(s => s.Key == choice.VirtualKey))
+                throw new InvalidOperationException("That function key is assigned to ReShade. Choose a different shortcut.");
+            if (shortcut?.Bind(choice) != true) throw new InvalidOperationException("That shortcut is already in use.");
+            Settings.Change(s => s with { Selector = s.Selector with { Shortcut = choice } });
+            ShortcutStatus = null;
+        }
+        catch (Exception ex) { RestoreShortcut(); ShortcutStatus = ex.Message; }
+    }
+
+    public void SetSelectorStatus(string text, bool notify = false)
+    {
+        ConnectionText = text;
+        LibraryPage.RefreshStatus();
+        if (notify) tray.Notify(text);
+    }
+
+    public void LaunchGame() => Guard(() => GameLauncher.Launch(Game ?? throw new InvalidOperationException("Choose your game installation first.")));
 
     public async void OpenPreview(Preset preset, Realm realm)
     {
@@ -204,6 +254,8 @@ public partial class MainWindow : Window
         if (exiting)
             return;
         exiting = true;
+        selector?.Close();
+        shortcut?.Dispose();
         await viewer.CloseAsync();
         Close();
         Application.Current.Shutdown();

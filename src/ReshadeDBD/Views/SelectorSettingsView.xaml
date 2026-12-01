@@ -1,0 +1,23 @@
+<UserControl x:Class="ReshadeDBD.Views.SelectorSettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <StackPanel>
+    <Border Style="{StaticResource SettingsCard}"><StackPanel>
+      <DockPanel><Button DockPanel.Dock="Right" Content="Open selector" Click="Open" VerticalAlignment="Center"/><TextBlock Text="Search" Style="{StaticResource Heading}"/></DockPanel>
+      <TextBlock Text="Search the active pack by map or by preset filename." Style="{StaticResource Secondary}" Margin="0,6,0,9"/>
+      <ComboBox x:Name="Mode" SelectedIndex="0" Width="190" HorizontalAlignment="Left" SelectionChanged="ModeChanged" AutomationProperties.Name="Search mode"><ComboBoxItem Content="Map name"/><ComboBoxItem Content="Preset filename"/></ComboBox>
+      <CheckBox x:Name="Photos" Content="Show map thumbnails" Foreground="{StaticResource Ink}" Margin="0,12,0,0" Checked="PhotosChanged" Unchecked="PhotosChanged"/>
+    </StackPanel></Border>
+    <Border Style="{StaticResource SettingsCard}"><StackPanel>
+      <TextBlock Text="Shortcut and position" Style="{StaticResource Heading}"/>
+      <TextBlock x:Name="ShortcutHelp" Style="{StaticResource Secondary}" Margin="0,6,0,8"/>
+      <WrapPanel><Button x:Name="Record" Click="RecordClick" PreviewKeyDown="RecordKey" PreviewMouseDown="RecordMouse" LostKeyboardFocus="RecordingEnded" AutomationProperties.Name="Record selector shortcut"/><Button Content="Clear" Click="Clear" Style="{StaticResource Quiet}" Margin="6,0,0,0"/></WrapPanel>
+      <WrapPanel Margin="0,12,0,0"><Button Content="Move search bar" Click="Position"/><Button Content="Reset position" Click="ResetPosition" Style="{StaticResource Quiet}" Margin="6,0,0,0"/></WrapPanel>
+    </StackPanel></Border>
+    <Border Style="{StaticResource SettingsCard}"><StackPanel>
+      <TextBlock Text="Live switching" Style="{StaticResource Heading}"/>
+      <TextBlock x:Name="Connection" TextWrapping="Wrap" Margin="0,6,0,3"/>
+      <TextBlock Text="Connect with the game closed. ReShade uses two preset shortcuts and keeps its other bindings. A backup is saved first." Style="{StaticResource Secondary}"/>
+      <WrapPanel Margin="0,10,0,0"><Button x:Name="ConnectButton" Click="Connect"/><Button Content="Launch game" Click="Launch" Margin="7,0,0,0"/></WrapPanel>
+    </StackPanel></Border>
+  </StackPanel>
+</UserControl>

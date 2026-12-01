@@ -13,6 +13,7 @@ public partial class SettingsView : UserControl
     public void Open(MainWindow window, int section)
     {
         shell = window;
+        if (section == 3 && section == Sections.SelectedIndex) Assignments.Open(shell);
         Sections.SelectedIndex = section;
         VersionText.Text = "Version " + typeof(SettingsView).Assembly.GetName().Version!.ToString(3);
         Refresh();
@@ -27,14 +28,15 @@ public partial class SettingsView : UserControl
         GamePath.Text = game?.Binary ?? "Choose the Dead by Daylight installation folder from your Steam or Epic library.";
         RuntimeLabel.Text = game?.Runtime != null ? $"ReShade {game.Version}" : "ReShade not detected";
         RuntimeDetail.Text = game?.Configured == true ? $"Performance mode {(shell.Integration!.PerformanceMode ? "on" : "off")}   /   {shell.EffectCount} installed effects" : "ReShade needs its runtime and ReShade.ini beside the game executable.";
-        var active = shell.Integration?.ActivePath;
-        if (!string.IsNullOrEmpty(active))
-            RuntimeDetail.Text += "\nCurrent preset: " + Path.GetFileName(active);
         var missing = shell.LibraryPage.Selected is { } preset ? shell.MissingEffects(preset) : [];
         SetupHelp.Text = game?.Configured == true && missing.Length == 0 ? "" : (missing.Length > 0 ? "Missing effects: " + string.Join(", ", missing) + ". " : "") +
             "Open the official installer, select the game executable, choose DirectX 10/11/12 and install the required effects. Then select Check again.";
         SetupHelp.Visibility = SetupHelp.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         UpdateText.Text = shell.UpdateStatus;
+        var startup = shell.Integration?.StartupPath;
+        StartupText.Text = "Game startup: " + (startup == null ? "Last used preset" : Path.GetFileNameWithoutExtension(startup));
+        ClearStartup.Visibility = startup == null ? Visibility.Collapsed : Visibility.Visible;
+        if (Sections.SelectedIndex == 2) SelectorSettings.ShowOptions(shell);
     }
     private void SectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -44,7 +46,17 @@ public partial class SettingsView : UserControl
         TitleText.Text = (Sections.SelectedItem as ListBoxItem)?.Content?.ToString();
         Appearance.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
         Installation.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
-        About.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
+        SelectorSettings.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
+        Assignments.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
+        if (shell != null && index == 2) SelectorSettings.ShowOptions(shell);
+        if (shell != null && index == 3) Assignments.Open(shell);
+        About.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
+    }
+    private void Launch(object sender, RoutedEventArgs e) => shell.LaunchGame();
+    private async void ForgetStartup(object sender, RoutedEventArgs e)
+    {
+        shell.Guard(() => shell.Integration?.ClearStartupDefault(shell.Settings.Root));
+        await shell.CheckGameAsync();
     }
     private void Back(object sender, RoutedEventArgs e) => shell.OpenLibrary();
     private void Smaller(object sender, RoutedEventArgs e) => shell.Zoom(-10);

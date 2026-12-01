@@ -51,6 +51,51 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
             });
     }
 
+    public void SetFallback(string path)
+    {
+        if (!Presets(Active).Any(p => p.RelativePath == path)) throw new InvalidDataException("Choose a preset from this pack.");
+        Update(Active with { DefaultPreset = path });
+    }
+
+    public void AddMap(string name)
+    {
+        name = name.Trim();
+        if (MapCatalog.Normalize(name).Length == 0 || name.Length > 100)
+            throw new InvalidDataException("Enter a map name with at least one letter or number and up to 100 characters.");
+        var pack = Active;
+        if (!pack.CustomMaps.Contains(name, StringComparer.OrdinalIgnoreCase))
+            Update(pack with { CustomMaps = [.. pack.CustomMaps, name] });
+    }
+
+    public void Assign(string map, string? path)
+    {
+        var pack = Active;
+        if (!string.IsNullOrEmpty(path) && !Presets(pack).Any(p => p.RelativePath == path))
+            throw new InvalidDataException("Choose a preset from this pack.");
+        var edits = new Dictionary<string, string>(pack.MapAssignments, StringComparer.OrdinalIgnoreCase);
+        if (path == null) edits.Remove(map);
+        else edits[map] = path;
+        Update(pack with { MapAssignments = edits });
+    }
+
+    public string? MapPhoto(Pack pack, string map)
+    {
+        if (!pack.MapPhotos.TryGetValue(map, out var id) || !Guid.TryParseExact(id, "N", out _)) return null;
+        var file = Path.Combine(settings.Root, "Thumbnails", id + ".jpg");
+        return File.Exists(file) ? file : null;
+    }
+
+    public void SetPhoto(string map, string? file)
+    {
+        var pack = Active;
+        var photos = new Dictionary<string, string>(pack.MapPhotos, StringComparer.OrdinalIgnoreCase);
+        var previous = MapPhoto(pack, map);
+        if (file == null) photos.Remove(map);
+        else photos[map] = MapThumbnail.Import(file, Path.Combine(settings.Root, "Thumbnails"));
+        Update(pack with { MapPhotos = photos });
+        if (previous != null) File.Delete(previous);
+    }
+
     public void Rename(string id, string name)
     {
         var pack = Packs.Single(p => p.Id == id);

@@ -46,6 +46,10 @@ public partial class LibraryView : UserControl
         };
     }
 
+    public void Reload() => RefreshPacks();
+
+    private void SelectorClick(object sender, RoutedEventArgs e) => shell.OpenSelector();
+
     private void RefreshPacks()
     {
         syncing = true;
@@ -116,7 +120,11 @@ public partial class LibraryView : UserControl
         Status.Text = shell.ConnectionText;
         var ready = shell.Game?.Configured == true;
         PreviewButton.IsEnabled = ready && Selected != null;
-        ApplyButton.IsEnabled = ready && Selected != null && shell.MissingEffects(Selected).Length == 0;
+        var startup = shell.Integration?.StartupPath;
+        var target = Selected == null ? null : Path.Combine(shell.Settings.Root, "Game presets", library.Active.Id, Selected.RelativePath);
+        var pinned = startup != null && string.Equals(startup, target, StringComparison.OrdinalIgnoreCase);
+        ApplyButton.Content = pinned ? "Startup default" : "Set as startup default";
+        ApplyButton.IsEnabled = !pinned && ready && Selected != null && shell.MissingEffects(Selected).Length == 0;
         if (Selected is not { } p)
             return;
         var missing = shell.MissingEffects(p);

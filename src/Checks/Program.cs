@@ -67,22 +67,26 @@ try
 
     var fixture = detected! with
     {
-        Runtime = Path.Combine(detected!.Folder, "dxgi.dll")
+        Runtime = Path.Combine(detected!.Folder, "dxgi.dll"),
+        Binary = Path.Combine(detected.Folder, "Isolated-DBD-check.exe")
     };
     var config = "[GENERAL]\r\nPresetPath=old.ini\r\nStartupPresetPath=old.ini\r\nPerformanceMode=1\r\n[INPUT]\r\nKeyEffects=4,0,0,0\r\n";
     File.WriteAllText(fixture.Config, config);
-    new ReShadeInstallation(fixture).ApplyForNextLaunch(auto, catalog.Packs[0], store.Root);
+    new ReShadeInstallation(fixture).SetStartupDefault(auto, catalog.Packs[0], store.Root);
     var bytes = File.ReadAllBytes(fixture.Config);
     Check(!bytes.AsSpan().StartsWith(System.Text.Encoding.UTF8.Preamble), "editing a plain UTF-8 ReShade config preserves its encoding");
     var content = File.ReadAllText(fixture.Config);
-    Check(content.Contains("PerformanceMode=1") && content.Contains("KeyEffects=4,0,0,0") && !content.Contains("=old.ini"), "application changes only the official preset entries");
-    Check(File.ReadAllText(fixture.Config + ".ReshadeDBD.bak") == config && File.Exists(new ReShadeInstallation(fixture).ActivePath), "previous ReShade settings are recoverable and the new preset exists");
+    Check(content.Contains("PerformanceMode=1") && content.Contains("KeyEffects=4,0,0,0") && content.Contains("PresetPath=old.ini\r\n") && !content.Contains("StartupPresetPath=old.ini"), "application changes only the official preset entries");
+    Check(File.ReadAllText(fixture.Config + ".ReshadeDBD.bak") == config && File.Exists(new ReShadeInstallation(fixture).StartupPath), "previous ReShade settings are recoverable and the new preset exists");
     File.WriteAllText(fixture.Config, config, new System.Text.UTF8Encoding(true));
     var otherData = Path.Combine(store.Root, "with,comma");
-    new ReShadeInstallation(fixture).ApplyForNextLaunch(auto, catalog.Packs[0], otherData);
+    new ReShadeInstallation(fixture).SetStartupDefault(auto, catalog.Packs[0], otherData);
     Check(File.ReadAllBytes(fixture.Config).AsSpan().StartsWith(System.Text.Encoding.UTF8.Preamble) &&
-          File.ReadAllText(fixture.Config).Contains("with,,comma") && File.Exists(new ReShadeInstallation(fixture).ActivePath),
+          File.ReadAllText(fixture.Config).Contains("with,,comma") && File.Exists(new ReShadeInstallation(fixture).StartupPath),
           "BOM and comma-containing ReShade paths round-trip");
+    SelectorChecks.Search(store, catalog, Check);
+    SelectorChecks.Placement(Check);
+    SelectorChecks.Connection(fixture, GameInstallation.FromFolder(epicRoot)!, epic, Path.Combine(store.Root, "Selector, binding checks"), auto, catalog.Packs[0], Check);
     Console.WriteLine("All checks passed.");
 }
 finally { temp.Delete(true); }

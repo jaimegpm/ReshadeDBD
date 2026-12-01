@@ -1,0 +1,20 @@
+<UserControl x:Class="ReshadeDBD.Views.MapAssignmentsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <StackPanel>
+    <Border Style="{StaticResource SettingsCard}"><StackPanel>
+      <TextBlock Text="Active pack" Style="{StaticResource Heading}"/>
+      <ComboBox x:Name="Packs" Margin="0,9,0,0" SelectionChanged="PackChanged" AutomationProperties.Name="Assignment pack"/>
+      <TextBlock Text="Default for unmapped maps" Margin="0,14,0,6"/>
+      <ComboBox x:Name="Fallback" SelectionChanged="FallbackChanged" AutomationProperties.Name="Pack default preset"/>
+    </StackPanel></Border>
+    <Border Style="{StaticResource SettingsCard}"><StackPanel>
+      <DockPanel><Button DockPanel.Dock="Right" Content="Add map" Click="AddMap"/><TextBlock Text="Map assignment" Style="{StaticResource Heading}"/></DockPanel>
+      <TextBlock Text="Map or realm" Margin="0,10,0,5"/>
+      <ComboBox x:Name="Maps" SelectionChanged="MapChanged" AutomationProperties.Name="Map to assign"/>
+      <TextBlock Text="Preset" Margin="0,12,0,5"/>
+      <ComboBox x:Name="Files" SelectionChanged="FileChanged" AutomationProperties.Name="Assigned preset"/>
+      <TextBlock x:Name="Resolved" Style="{StaticResource Secondary}" Margin="0,7,0,12"/>
+      <WrapPanel><Button Content="Choose thumbnail" Click="ChooseImage"/><Button Content="Use album image" x:Name="ResetImage" Style="{StaticResource Quiet}" Click="ResetPhoto" Margin="6,0,0,0"/></WrapPanel>
+    </StackPanel></Border>
+  </StackPanel>
+</UserControl>

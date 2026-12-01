@@ -4,7 +4,7 @@
     <BaseOutputPath>$(LocalAppData)\ReshadeDBD.Dev\bin\$(MSBuildProjectName)\</BaseOutputPath>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <Version>0.1.2</Version>
+    <Version>0.2.0</Version>
     <Company>ReshadeDBD</Company>
     <Product>ReshadeDBD</Product>
   </PropertyGroup>

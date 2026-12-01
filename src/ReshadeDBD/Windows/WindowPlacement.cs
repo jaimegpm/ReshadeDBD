@@ -27,7 +27,7 @@ internal static class WindowPlacement
         DwmSetWindowAttribute(handle, 35, ref caption, 4);
     }
 
-    private static double Scale(Forms.Screen screen)
+    internal static double Scale(Forms.Screen screen)
     {
         var rect = screen.WorkingArea;
         var monitor = MonitorFromPoint(new System.Drawing.Point(rect.Left + rect.Width / 2, rect.Top + rect.Height / 2), 2);

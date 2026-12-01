@@ -12,6 +12,7 @@
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom">
           <Button x:Name="ImportButton" Content="Import folder" Click="ImportClick" HorizontalContentAlignment="Left"/>
+          <Button Content="Quick selector" Click="SelectorClick" Style="{StaticResource Quiet}" HorizontalContentAlignment="Left" Margin="0,6,0,0"/>
           <Button x:Name="SettingsButton" Content="Settings" Click="SettingsClick" Style="{StaticResource Quiet}" HorizontalContentAlignment="Left" Margin="0,6,0,0"/>
         </StackPanel>
         <ListBox x:Name="PackList" SelectionChanged="PackChanged" AutomationProperties.Name="Active preset pack">
@@ -99,7 +100,7 @@
             <TextBlock x:Name="FileLabel" Style="{StaticResource Secondary}" Margin="0,3,0,12"/>
             <WrapPanel>
               <Button x:Name="PreviewButton" Content="Preview with ReShade" Style="{StaticResource Primary}" Click="PreviewClick" Margin="0,0,7,6"/>
-              <Button x:Name="ApplyButton" Content="Use for next launch" Click="ApplyClick" Margin="0,0,0,6"/>
+              <Button x:Name="ApplyButton" Content="Set as startup default" Click="ApplyClick" Margin="0,0,0,6"/>
             </WrapPanel>
             <TextBlock x:Name="EffectsLabel" Style="{StaticResource Secondary}" Margin="0,9,0,0"/>
           </StackPanel>

@@ -7,7 +7,10 @@ namespace ReshadeDBD.Integration;
 public sealed class ReShadeInstallation(GameInstallation game)
 {
     private readonly Dictionary<string, string> general = IniSettings.Section(game.Config, "GENERAL");
-    public string? ActivePath => general.TryGetValue("PresetPath", out var path) && path.Length > 0 ? Path.GetFullPath(path.Replace(",,", ","), game.Folder) : null;
+    public string? ActivePath => ResolvePreset(general.GetValueOrDefault("PresetPath"));
+    public string? StartupPath => ResolvePreset(general.GetValueOrDefault("StartupPresetPath"));
+    public string? ReadActivePath() => ResolvePreset(IniSettings.Section(game.Config, "GENERAL").GetValueOrDefault("PresetPath"));
+    private string? ResolvePreset(string? path) => string.IsNullOrWhiteSpace(path) ? null : Path.GetFullPath(path.Replace(",,", ","), game.Folder);
     public bool PerformanceMode => general.GetValueOrDefault("PerformanceMode") == "1";
 
     public string[] SearchPaths(bool shaders)
@@ -47,21 +50,29 @@ public sealed class ReShadeInstallation(GameInstallation game)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
-    public void ApplyForNextLaunch(Preset preset, Pack pack, string data)
+    public void SetStartupDefault(Preset preset, Pack pack, string data)
     {
-        if (!game.Configured)
-            throw new InvalidOperationException("Set up ReShade for this installation first.");
+        EnsureGameClosed(game);
+        var target = Path.Combine(data, "Game presets", pack.Id, preset.RelativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        LiveBindings.Stage(preset, target);
+        IniSettings.WriteGeneral(game.Config, new() { ["StartupPresetPath"] = target.Replace(",", ",,") }, data);
+    }
+
+    public void ClearStartupDefault(string data)
+    {
+        EnsureGameClosed(game);
+        IniSettings.WriteGeneral(game.Config, new() { ["StartupPresetPath"] = "" }, data);
+    }
+
+    internal static void EnsureGameClosed(GameInstallation game)
+    {
+        if (!game.Configured) throw new InvalidOperationException("Set up ReShade for this installation first.");
         var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(game.Binary));
         try
         {
-            if (processes.Length > 0)
-                throw new InvalidOperationException("Close Dead by Daylight to change its startup preset.");
+            if (processes.Length > 0) throw new InvalidOperationException("Close Dead by Daylight before changing its ReShade settings.");
         }
         finally { foreach (var process in processes) process.Dispose(); }
-        var target = Path.Combine(data, "Game presets", pack.Id, preset.RelativePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        if (!File.Exists(target))
-            File.Copy(preset.FilePath, target);
-        IniSettings.SetPreset(game.Config, target.Replace(",", ",,"));
     }
 }
