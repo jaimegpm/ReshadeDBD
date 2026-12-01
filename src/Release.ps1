@@ -44,7 +44,7 @@ try {
     $signing = "/fd SHA256 /sha1 $CertificateThumbprint"
     Invoke-Checked dotnet @('tool','run','vpk','--','pack','--packId',$id,'--packVersion',$version,'--packTitle','ReshadeDBD','--packAuthors','ReshadeDBD',
         '--packDir',$publish,'--outputDir',$packages,'--runtime','win-x64','--mainExe','ReshadeDBD.exe','--noPortable','--delta','None',
-        '--shortcuts','StartMenuRoot','--splashProgressColor','#3a83f7','--signParams',$signing,'--signExclude','\.dll$')
+        '--shortcuts','StartMenuRoot','--icon',(Join-Path $PSScriptRoot 'ReshadeDBD\Theme\Brand\ReshadeDBD.ico'),'--splashProgressColor','#3a83f7','--signParams',$signing,'--signExclude','\.dll$')
     $installer = Join-Path $packages $setup
     if ((Get-AuthenticodeSignature -LiteralPath $installer).SignerCertificate.Thumbprint -ne $CertificateThumbprint) { throw 'The installer signature does not match the requested publisher.' }
     New-Item -ItemType Directory -Force -Path $build | Out-Null
