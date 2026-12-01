@@ -13,8 +13,9 @@ internal sealed class GlobalShortcut : IDisposable
     private readonly Action open;
     private SelectorShortcut current = new(0);
     private bool keyboardRaw, mouseRaw, middlePressed;
+    private ModifierKeys mouseModifiers;
     private readonly DispatcherTimer activationTimeout = new() { Interval = TimeSpan.FromMilliseconds(500) };
-    private bool activationPending;
+    private readonly List<int> activationIds = [];
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Device { public ushort Page, Usage; public uint Flags; public nint Window; }
@@ -59,7 +60,8 @@ internal sealed class GlobalShortcut : IDisposable
         if (!value.IsMouse) return RegisterHotKey(source.Handle, HotkeyId, (uint)value.Modifiers | 0x4000u, (uint)value.VirtualKey);
         keyboardRaw = value.Modifiers != ModifierKeys.None && DeviceRegistration(6, true);
         if (value.Modifiers != ModifierKeys.None && !keyboardRaw) return false;
-        return ListenForMouse(value.Modifiers == ModifierKeys.None || Modifiers() == value.Modifiers);
+        mouseModifiers = Modifiers();
+        return ListenForMouse(value.Modifiers == ModifierKeys.None || mouseModifiers == value.Modifiers);
     }
 
     private bool DeviceRegistration(ushort usage, bool enabled)
@@ -78,24 +80,45 @@ internal sealed class GlobalShortcut : IDisposable
 
     private void BeginMouseActivation()
     {
-        if (activationPending) return;
-        var modifiers = Modifiers();
+        if (activationIds.Count != 0) return;
+        if (ForegroundWindow.GetForegroundWindow() == source.Handle)
+        {
+            source.Dispatcher.BeginInvoke(open, DispatcherPriority.Background);
+            return;
+        }
+        var modifiers = (int)Modifiers();
         // A registered Windows hotkey grants foreground activation to the search window.
         for (var key = 0x85; key >= 0x7C; key--)
         {
-            if (!RegisterHotKey(source.Handle, HotkeyId + 1, (uint)modifiers | 0x4000u, (uint)key)) continue;
-            activationPending = true;
+            if (!ReserveActivationKey(key, modifiers)) continue;
             activationTimeout.Start();
             if (!ForegroundWindow.Tap(key)) EndMouseActivation();
             return;
         }
     }
 
+    private bool ReserveActivationKey(int key, int heldModifiers)
+    {
+        // The user can release any held modifiers before Windows receives the activation keystroke.
+        for (var modifiers = 0; modifiers <= heldModifiers; modifiers++)
+        {
+            if ((heldModifiers & modifiers) != modifiers) continue;
+            var id = HotkeyId + 1 + modifiers;
+            if (!RegisterHotKey(source.Handle, id, (uint)modifiers | 0x4000u, (uint)key))
+            {
+                EndMouseActivation();
+                return false;
+            }
+            activationIds.Add(id);
+        }
+        return true;
+    }
+
     private void EndMouseActivation()
     {
         activationTimeout.Stop();
-        if (activationPending) UnregisterHotKey(source.Handle, HotkeyId + 1);
-        activationPending = false;
+        foreach (var id in activationIds) UnregisterHotKey(source.Handle, id);
+        activationIds.Clear();
     }
 
     private void Unbind()
@@ -109,7 +132,7 @@ internal sealed class GlobalShortcut : IDisposable
 
     private nint Receive(nint window, int message, nint wParam, nint lParam, ref bool handled)
     {
-        if (message == 0x0312 && ((int)wParam == HotkeyId || ((int)wParam == HotkeyId + 1 && activationPending)))
+        if (message == 0x0312 && ((int)wParam == HotkeyId || activationIds.Contains((int)wParam)))
         {
             handled = true;
             EndMouseActivation();
@@ -124,14 +147,16 @@ internal sealed class GlobalShortcut : IDisposable
                 var down = Modifiers();
                 if ((packet.KeyFlags & 1) == 0) down |= modifier;
                 else if (!OtherSideIsDown(packet, modifier)) down &= ~modifier;
+                mouseModifiers = down;
                 ListenForMouse(middlePressed || down == current.Modifiers);
             }
             else if (packet.Type == 0)
             {
-                if ((packet.MouseButtons & 0x10) != 0) middlePressed = Modifiers() == current.Modifiers;
+                if ((packet.MouseButtons & 0x10) != 0)
+                    middlePressed = (keyboardRaw ? mouseModifiers : Modifiers()) == current.Modifiers;
                 if ((packet.MouseButtons & 0x20) != 0 && middlePressed)
                 {
-                    // Finish the click before the window under the pointer can reclaim focus.
+                    // Open on release so the original click cannot take focus back from the search box.
                     middlePressed = false;
                     ListenForMouse(current.Modifiers == ModifierKeys.None || Modifiers() == current.Modifiers);
                     BeginMouseActivation();
