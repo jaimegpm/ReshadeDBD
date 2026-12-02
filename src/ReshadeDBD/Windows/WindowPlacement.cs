@@ -18,6 +18,30 @@ internal static class WindowPlacement
     [DllImport("user32.dll")] private static extern nint MonitorFromPoint(System.Drawing.Point point, uint flags);
     [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(nint monitor, int type, out uint x, out uint y);
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint window, int attr, ref int value, int size);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint window, int attr, out Rect value, int size);
+
+    public static Size CaptionButtonsSize(FrameworkElement bar, Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle != 0 && GetWindowRect(handle, out var frame) &&
+            DwmGetWindowAttribute(handle, 5, out var buttons, Marshal.SizeOf<Rect>()) == 0 && buttons.Right > buttons.Left)
+        {
+            var corner = bar.PointFromScreen(new Point(frame.Left + buttons.Left, frame.Top + buttons.Bottom));
+            if (corner.X > 0 && corner.X < bar.ActualWidth && corner.Y > 0)
+                return new Size(bar.ActualWidth - corner.X, Math.Min(bar.ActualHeight, corner.Y));
+        }
+        return new Size(3 * SystemParameters.WindowCaptionButtonWidth, bar.ActualHeight);
+    }
+
+    public static Thickness MaximizedInset(Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (window.WindowState != WindowState.Maximized || !GetWindowRect(handle, out var frame)) return default;
+        var work = Forms.Screen.FromHandle(handle).WorkingArea;
+        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(window);
+        return new Thickness(Math.Max(0, work.Left - frame.Left) / dpi.DpiScaleX, Math.Max(0, work.Top - frame.Top) / dpi.DpiScaleY,
+            Math.Max(0, frame.Right - work.Right) / dpi.DpiScaleX, Math.Max(0, frame.Bottom - work.Bottom) / dpi.DpiScaleY);
+    }
 
     public static void Style(Window window)
     {

@@ -62,6 +62,9 @@
   <CornerRadius x:Key="RadiusOverlay">14</CornerRadius>
   <CornerRadius x:Key="RadiusFocus">11</CornerRadius>
   <sys:Double x:Key="ControlHeight">34</sys:Double>
+  <sys:Double x:Key="TitleBarHeight">32</sys:Double>
+  <sys:Double x:Key="TitleActionSize">28</sys:Double>
+  <Thickness x:Key="TitleGlass">0,32,0,0</Thickness>
   <Thickness x:Key="ControlPadding">14,0</Thickness>
   <Thickness x:Key="Gutter">20</Thickness>
   <Thickness x:Key="CardPadding">18,14</Thickness>

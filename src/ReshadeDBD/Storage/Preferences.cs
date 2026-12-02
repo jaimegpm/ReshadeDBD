@@ -5,6 +5,7 @@ namespace ReshadeDBD.Storage;
 
 public sealed record Pack(string Id, string Name, bool Bundled, string? Selection = null)
 {
+    internal string FolderName => Bundled && Id == "NL" ? "KL" : Id;
     public string? DefaultPreset { get; init; }
     public string[] CustomMaps { get; init; } = [];
     public Dictionary<string, string> MapAssignments { get; init; } = [];
@@ -14,7 +15,8 @@ public sealed record Pack(string Id, string Name, bool Bundled, string? Selectio
 public sealed record Placement(string Monitor, double X, double Y, double Width, double Height, bool Maximized);
 public sealed record Preferences
 {
-    public Pack[] Packs { get; init; } = [new("NL", "NL", true), new("compFilters", "Comp Filters", true)];
+    public Pack[] Packs { get; init; } = [new("NL", "KL", true)];
+    public int LibraryVersion { get; init; }
     public string ActivePack { get; init; } = "NL";
     public string? GameFolder { get; init; }
     public string? Realm { get; init; }
@@ -38,7 +40,8 @@ public sealed class SettingsStore
         Root = root;
         Directory.CreateDirectory(root);
         file = Path.Combine(root, "settings.json");
-        Current = Load(file) ?? Load(file + ".bak") ?? new();
+        Current = Load(file) ?? Load(file + ".bak") ?? new() { LibraryVersion = 1 };
+        if (Current.LibraryVersion == 0) Change(UpgradePackNames);
     }
 
     public void Reload() => Current = Load(file) ?? Load(file + ".bak") ?? Current;
@@ -76,6 +79,19 @@ public sealed class SettingsStore
         Current = next;
     }
 
+    private static Preferences UpgradePackNames(Preferences value)
+    {
+        if (value.LibraryVersion != 0) return value;
+        var index = Array.FindIndex(value.Packs, p => p is { Bundled: true, Id: "NL", Name: "NL" });
+        if (index < 0) return value with { LibraryVersion = 1 };
+        var name = "KL";
+        for (var n = 2; value.Packs.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)); n++)
+            name = $"KL ({n})";
+        var packs = value.Packs.ToArray();
+        packs[index] = packs[index] with { Name = name };
+        return value with { LibraryVersion = 1, Packs = packs };
+    }
+
     private static Preferences? Load(string path)
     {
         if (!File.Exists(path))
@@ -84,7 +100,7 @@ public sealed class SettingsStore
         {
             var value = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(path));
             if (value is null || value.Packs is not { Length: > 0 } packs || packs.Any(p => p is null ||
-                string.IsNullOrWhiteSpace(p.Name) || (p.Bundled ? p.Id is not ("NL" or "compFilters") : !Guid.TryParseExact(p.Id, "N", out _))))
+                string.IsNullOrWhiteSpace(p.Name) || (p.Id is not ("NL" or "compFilters") && (p.Bundled || !Guid.TryParseExact(p.Id, "N", out _)))))
                 return null;
             return value with
             {

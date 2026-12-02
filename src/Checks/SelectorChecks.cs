@@ -6,13 +6,13 @@ using ReshadeDBD.Storage;
 
 internal static class SelectorChecks
 {
-    internal static void Search(SettingsStore settings, PresetLibrary library, Action<bool, string> check)
+    internal static void Search(SettingsStore settings, PresetLibrary library, Pack other, Action<bool, string> check)
     {
         library.Activate("NL");
         SelectorIndex Index() => new(library, library.Active);
         var index = Index();
         var auto = index.Search(SearchMode.Map, "auto").First();
-        check(auto.Title == "Autohaven Wreckers" && auto.Preset.Name == "AutoHeaven" && File.Exists(auto.Photo), "map search resolves the NL alias and a local thumbnail");
+        check(auto.Title == "Autohaven Wreckers" && auto.Preset.Name == "AutoHeaven" && File.Exists(auto.Photo), "map search resolves the KL alias and a local thumbnail");
         check(index.Search(SearchMode.Map, "autohvaen").First().Title == auto.Title, "map search tolerates a transposed letter");
         check(index.Search(SearchMode.Map, "Lerys memorial").First().Title == "Léry's Memorial Institute", "map search ignores accents, punctuation and spaces");
         check(index.Search(SearchMode.Map, "Trickster's Delusion").First().Preset.Name == "Tricksters delusion", "a map named in a preset file resolves to that preset");
@@ -50,9 +50,9 @@ internal static class SelectorChecks
             new SelectorIndex(restoredLibrary, restoredLibrary.Active).Assignment("Night Arena")?.Photo == custom.Photo, "search preferences, position, assignments and photos persist across launches");
         library.SetPhoto("Night Arena", null);
         check(!File.Exists(custom.Photo), "resetting a thumbnail releases its stored copy");
-        library.Activate("compFilters");
+        library.Activate(other.Id);
         index = Index();
-        check(index.Search(SearchMode.Map, "auto").First().Preset.Name == "Nea7x_Autohaven" && index.Assignment("Night Arena") == null,
+        check(index.Search(SearchMode.Map, "auto").First().Preset.Name == "Autohaven Test" && index.Assignment("Night Arena") == null,
             "changing the active pack isolates presets, fallbacks and custom maps");
     }
 

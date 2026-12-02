@@ -60,7 +60,6 @@
           <Button x:Name="PackEffectsButton" Style="{StaticResource Attention}" ui:Ui.Icon="{StaticResource IconAlert}" Click="PackEffects" Margin="0,0,8,0"/>
           <Button Content="Add presets" ui:Ui.Icon="{StaticResource IconFilePlus}" Click="AddPresets"/>
           <Button x:Name="PackMenuButton" Style="{StaticResource Square}" ui:Ui.Icon="{StaticResource IconMore}" Margin="8,0,0,0" Click="PackMenuClick" ToolTip="Pack actions" AutomationProperties.Name="Pack actions"/>
-          <views:UpdateButton Margin="8,0,0,0"/>
         </StackPanel>
         <StackPanel VerticalAlignment="Center">
           <TextBlock x:Name="PackTitle" Style="{StaticResource PageTitle}"/>

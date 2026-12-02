@@ -42,6 +42,19 @@ internal static class UpdateChecks
         manager.Next = null;
         await reopened.CheckAsync();
         check(!reopened.State.HasDownload && reopened.State.Action == "Check for updates", "a current installation returns to the manual check action");
+        var before = manager.Checks;
+        var feedback = reopened.CheckManuallyAsync();
+        await reopened.CheckManuallyAsync();
+        await reopened.CheckAsync();
+        check(manager.Checks == before + 1 && !reopened.CanInvoke && reopened.ManualFeedback == "Up to date",
+            "a manual check gives compact feedback and suppresses repeat requests across both buttons");
+        await feedback;
+        check(ReleaseUpdates.ManualFeedbackDuration == TimeSpan.FromSeconds(3) && reopened.CanInvoke && reopened.ManualFeedback == null,
+            "the manual action and its original hover text return after three seconds");
+        manager.Next = new(next, false);
+        await reopened.CheckManuallyAsync();
+        check(reopened.CanInvoke && reopened.State.Phase == UpdatePhase.Available && reopened.ManualFeedback == null,
+            "a newly discovered release is immediately available to download");
         reopened.Dispose();
         var count = manager.Checks;
         await reopened.CheckAsync();

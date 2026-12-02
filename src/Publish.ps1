@@ -21,7 +21,7 @@ try {
     $tag = "v$($release.Version)"
     $commit = git rev-parse HEAD
     if ($LASTEXITCODE -ne 0) { throw 'The source commit is unavailable.' }
-    & gh release create $tag $wizard $setup $package $manifest --repo $Repository --target $commit --title "ReshadeDBD $($release.Version)" --notes 'Install on Windows with ReshadeDBDInstaller.exe. Existing installations can update from the library or Settings.' --draft
+    & gh release create $tag $wizard $setup $package $manifest --repo $Repository --target $commit --title "ReshadeDBD $($release.Version)" --notes 'Install on Windows with ReshadeDBDInstaller.exe. Existing installations can use Check for updates.' --draft
     if ($LASTEXITCODE -ne 0) { throw 'Unable to create the release draft.' }
     $assets = (gh release view $tag --repo $Repository --json assets | ConvertFrom-Json).assets
     foreach ($file in @($wizard,$setup,$package,$manifest)) {

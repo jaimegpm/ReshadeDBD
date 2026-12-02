@@ -30,7 +30,10 @@ internal static class Program
             if (!preview)
             {
                 if (args.Length == 0 && Signal(@"Local\ReshadeDBD.Activate")) return 0;
-                VelopackApp.Build().SetAutoApplyOnStartup(false).OnBeforeUninstallFastCallback(_ => StartupRegistration.Set(false)).Run();
+                VelopackApp.Build().SetAutoApplyOnStartup(false)
+                    .OnAfterUpdateFastCallback(_ => InstalledPacks.PreserveDuringSetup(false))
+                    .OnAfterInstallFastCallback(_ => InstalledPacks.PreserveDuringSetup(true))
+                    .OnBeforeUninstallFastCallback(_ => StartupRegistration.Set(false)).Run();
             }
             return Run(args, preview, tray);
         }

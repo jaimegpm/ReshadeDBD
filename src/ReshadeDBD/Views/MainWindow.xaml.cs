@@ -106,8 +106,7 @@ public partial class MainWindow : Window
         if (exiting || Updates.State.IsBusy) return;
         if (Updates.State.Phase == UpdatePhase.Idle)
         {
-            await Updates.CheckAsync();
-            if (!exiting && IsVisible) Announce(Severity.Info, Updates.State.Description);
+            await Updates.CheckManuallyAsync();
             return;
         }
         if (Updates.State.Phase == UpdatePhase.Available)
@@ -362,6 +361,7 @@ public partial class MainWindow : Window
     }
     public void Report(string message) => Announce(Severity.Warning, message);
     public void Zoom(int delta) => preferences.Zoom(delta);
+    private void FrameChanged(object sender, SizeChangedEventArgs e) => Frame.Margin = WindowPlacement.MaximizedInset(this);
     private void ViewportChanged(object sender, SizeChangedEventArgs e) => FitWorkspace();
     // The workspace fills the window at the chosen scale. Scroll bars appear only below its minimum size,
     // and the room they take is subtracted first so they never keep each other visible.

@@ -7,12 +7,14 @@ try
 {
     var store = new SettingsStore(Path.Combine(temp.FullName, "User"));
     var catalog = new PresetLibrary(store, Path.Combine(AppContext.BaseDirectory, "Assets"));
-    Check(catalog.Presets(catalog.Active).Length == 22, "NL contains 22 presets");
+    Check(catalog.Packs.Count == 1 && catalog.Active.Name == "KL" && Path.GetFileName(catalog.Folder(catalog.Active)) == "KL" &&
+        catalog.Presets(catalog.Active).Length == 22, "a fresh library includes only KL with its 22 presets");
     var auto = PresetLibrary.Search(catalog.Presets(catalog.Active), "autohaven").Single();
-    Check(auto.Name == "AutoHeaven", "map aliases resolve spelling differences in NL");
-    catalog.Activate("compFilters");
-    Check(catalog.Presets(catalog.Active).Length == 27, "Comp Filters contains 27 presets");
-    Check(PresetLibrary.Search(catalog.Presets(catalog.Active), "autohaven").Single().Name == "Nea7x_Autohaven", "search uses only the active pack");
+    Check(auto.Name == "AutoHeaven", "map aliases resolve spelling differences in KL");
+    var mapsFolder = Directory.CreateDirectory(Path.Combine(temp.FullName, "Other maps"));
+    File.WriteAllText(Path.Combine(mapsFolder.FullName, "Autohaven Test.ini"), "Techniques=Example@Example.fx");
+    var otherMaps = await catalog.ImportAsync(mapsFolder.FullName);
+    Check(PresetLibrary.Search(catalog.Presets(catalog.Active), "autohaven").Single().Name == "Autohaven Test", "search uses only the active pack");
     Check(!PresetLibrary.Search(catalog.Presets(catalog.Active), "00.NORMAL").Any(), "an empty search stays inside the pack");
     Check(catalog.Maps.Length == 27 && catalog.Maps.Sum(m => m.Images.Length) == 116, "27 map albums provide 116 local photos");
     Check(EffectRequirements.Read(auto.FilePath).Files.Count == 5, "preset reports its enabled effects");
@@ -85,13 +87,14 @@ try
     Check(File.ReadAllBytes(fixture.Config).AsSpan().StartsWith(System.Text.Encoding.UTF8.Preamble) &&
           File.ReadAllText(fixture.Config).Contains("with,,comma") && File.Exists(new ReShadeInstallation(fixture).StartupPath),
           "BOM and comma-containing ReShade paths round-trip");
-    SelectorChecks.Search(store, catalog, Check);
+    SelectorChecks.Search(store, catalog, otherMaps, Check);
     SelectorChecks.Placement(Check);
     SelectorChecks.Connection(fixture, GameInstallation.FromFolder(epicRoot)!, epic, Path.Combine(store.Root, "Selector, binding checks"), auto, catalog.Packs[0], Check);
     await EffectChecks.Run(fixture, catalog, imported, temp.FullName, Check);
     await EffectInstallChecks.Run(Path.Combine(temp.FullName, "Effect installation"), Check);
     await UpdateChecks.Run(temp.FullName, Check);
     await ReleaseSourceChecks.Run(temp.FullName, Check);
+    PackUpgradeChecks.Run(temp.FullName, Check);
     Console.WriteLine("All checks passed.");
 }
 finally { temp.Delete(true); }

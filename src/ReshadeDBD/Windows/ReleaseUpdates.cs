@@ -22,12 +22,15 @@ public sealed record UpdateState(UpdatePhase Phase, string Description, string? 
 public sealed class ReleaseUpdates : INotifyPropertyChanged, IDisposable
 {
     internal static readonly TimeSpan Interval = TimeSpan.FromMinutes(30);
+    internal static readonly TimeSpan ManualFeedbackDuration = TimeSpan.FromSeconds(3);
     private readonly UpdateManager manager;
     private readonly CancellationTokenSource lifetime = new();
     private UpdateInfo? candidate;
     private VelopackAsset? downloaded;
     private bool closed;
     public UpdateState State { get; private set; } = new(UpdatePhase.Idle, "Checks at startup and every 30 minutes.");
+    public string? ManualFeedback { get; private set; }
+    public bool CanInvoke => !State.IsBusy && (ManualFeedback == null || State.HasDownload);
     public event PropertyChangedEventHandler? PropertyChanged;
 
     internal ReleaseUpdates(UpdateManager manager) => this.manager = manager;
@@ -40,13 +43,13 @@ public sealed class ReleaseUpdates : INotifyPropertyChanged, IDisposable
 
     internal async Task CheckAsync()
     {
-        if (closed || State.IsBusy) return;
+        if (closed || State.IsBusy || ManualFeedback != null) return;
         Set(new(UpdatePhase.Checking, "Checking for updates..."));
         try
         {
             if (!manager.IsInstalled)
             {
-                Set(new(UpdatePhase.Idle, "Updates are available in installed builds."));
+                Set(new(UpdatePhase.Idle, "Updates require an installed build."));
                 return;
             }
             downloaded = manager.UpdatePendingRestart;
@@ -54,7 +57,7 @@ public sealed class ReleaseUpdates : INotifyPropertyChanged, IDisposable
             if (downloaded != null && (candidate == null || downloaded.Version >= candidate.TargetFullRelease.Version))
                 Ready(downloaded);
             else if (candidate == null)
-                Set(new(UpdatePhase.Idle, "You have the latest version."));
+                Set(new(UpdatePhase.Idle, "Up to date"));
             else
                 Available($"ReshadeDBD {candidate.TargetFullRelease.Version} is available.");
         }
@@ -63,10 +66,28 @@ public sealed class ReleaseUpdates : INotifyPropertyChanged, IDisposable
             if (downloaded != null && (candidate == null || downloaded.Version >= candidate.TargetFullRelease.Version))
                 Ready(downloaded);
             else if (candidate == null)
-                Set(new(UpdatePhase.Idle, "Could not check for updates. Try again when you are online."));
+                Set(new(UpdatePhase.Idle, "Could not check for updates."));
             else
                 Available("Could not refresh the release information. You can retry the download.");
         }
+    }
+
+    internal async Task CheckManuallyAsync()
+    {
+        if (closed || !CanInvoke || State.Phase != UpdatePhase.Idle) return;
+        await CheckAsync();
+        if (closed || State.Phase != UpdatePhase.Idle) return;
+        SetFeedback(State.Description);
+        try { await Task.Delay(ManualFeedbackDuration, lifetime.Token); }
+        catch (OperationCanceledException) when (closed) { return; }
+        SetFeedback(null);
+    }
+
+    private void SetFeedback(string? message)
+    {
+        ManualFeedback = message;
+        PropertyChanged?.Invoke(this, new(nameof(ManualFeedback)));
+        PropertyChanged?.Invoke(this, new(nameof(CanInvoke)));
     }
 
     internal async Task DownloadAsync()
@@ -111,6 +132,7 @@ public sealed class ReleaseUpdates : INotifyPropertyChanged, IDisposable
         if (closed || State == state) return;
         State = state;
         PropertyChanged?.Invoke(this, new(nameof(State)));
+        PropertyChanged?.Invoke(this, new(nameof(CanInvoke)));
     }
 
     public void Dispose()

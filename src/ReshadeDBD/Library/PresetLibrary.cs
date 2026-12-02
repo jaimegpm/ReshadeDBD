@@ -31,7 +31,7 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
     public int Revision { get; private set; }
     public Pack Active => settings.Current.Packs.First(p => p.Id == settings.Current.ActivePack);
     public IReadOnlyList<Pack> Packs => settings.Current.Packs;
-    public string Folder(Pack pack) => Path.Combine(pack.Bundled ? assets : settings.Root, "Packs", pack.Id);
+    public string Folder(Pack pack) => Path.Combine(pack.Bundled ? assets : settings.Root, "Packs", pack.FolderName);
 
     public Preset[] Presets(Pack pack)
     {
