@@ -4,6 +4,7 @@ ManifestDPIAwareness PerMonitorV2
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "nsDialogs.nsh"
 !include "x64.nsh"
 
 Name "ReshadeDBD"
@@ -25,9 +26,8 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "ReshadeDBD"
 !define MUI_HEADERIMAGE_BITMAP "${HEADER_BITMAP}"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "${FINISH_BITMAP}"
 !define MUI_ABORTWARNING
-!define MUI_DIRECTORYPAGE_TEXT_TOP "Choose where to install ReshadeDBD. Setup will download the latest release for Windows."
-!define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckDirectory
-!insertmacro MUI_PAGE_DIRECTORY
+Var FolderEdit
+Page custom DirectoryPage LeaveDirectory
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "ReshadeDBD is installed"
 !define MUI_FINISHPAGE_TEXT "Your preset library is ready to open."
@@ -46,6 +46,37 @@ Function .onInit
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
   File "/oname=ReleaseDownload.exe" "${HELPER}"
+FunctionEnd
+
+Function DirectoryPage
+  !insertmacro MUI_HEADER_TEXT "Choose install location" "Select the folder in which to install ReshadeDBD."
+  nsDialogs::Create 1018
+  Pop $0
+  ${NSD_CreateLabel} 0 2u 100% 24u "Setup will download the latest Windows release and install it in the folder below."
+  Pop $0
+  ${NSD_CreateLabel} 0 40u 100% 11u "Destination folder"
+  Pop $0
+  ${NSD_CreateDirRequest} 0 54u 76% 14u "$INSTDIR"
+  Pop $FolderEdit
+  ${NSD_CreateBrowseButton} 79% 53u 21% 16u "Browse..."
+  Pop $0
+  ${NSD_OnClick} $0 BrowseDirectory
+  nsDialogs::Show
+FunctionEnd
+
+Function BrowseDirectory
+  Pop $0
+  ${NSD_GetText} $FolderEdit $0
+  nsDialogs::SelectFolderDialog "Choose the ReshadeDBD installation folder" "$0"
+  Pop $0
+  ${If} $0 != error
+    ${NSD_SetText} $FolderEdit "$0"
+  ${EndIf}
+FunctionEnd
+
+Function LeaveDirectory
+  ${NSD_GetText} $FolderEdit $INSTDIR
+  Call CheckDirectory
 FunctionEnd
 
 Function CheckDirectory
