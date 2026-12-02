@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using ReshadeDBD.Controls;
 using ReshadeDBD.Selector;
 using ReshadeDBD.Integration;
@@ -19,7 +20,7 @@ public partial class MainWindow : Window
     public PresetLibrary Library { get; }
     public GameInstallation? Game { get; private set; }
     public ReShadeInstallation? Integration { get; private set; }
-    public string UpdateStatus { get; private set; } = "Checking for updates...";
+    public ReleaseUpdates Updates { get; } = ReleaseUpdates.ForInstallation();
     public EffectAudit Audit { get; private set; } = new();
     public event Action? AuditUpdated;
     public string? DetectionError { get; private set; }
@@ -31,7 +32,7 @@ public partial class MainWindow : Window
     private readonly TrayIcon tray;
     private readonly WindowPreferences preferences;
     private readonly PreviewController viewer;
-    private readonly SemaphoreSlim updateCheck = new(1, 1);
+    private readonly DispatcherTimer updateTimer = new(DispatcherPriority.Background) { Interval = ReleaseUpdates.Interval };
     private bool exiting;
     private bool switching;
     private int detection;
@@ -45,6 +46,7 @@ public partial class MainWindow : Window
         Settings = settings;
         Library = library;
         InitializeComponent();
+        updateTimer.Tick += (_, _) => _ = Updates.CheckAsync();
         monitor = new EffectFileMonitor(Dispatcher, changed => _ = CheckGameAsync(changed: changed));
         LibraryPage.Connect(this);
         viewer = new PreviewController(settings.Root);
@@ -92,25 +94,34 @@ public partial class MainWindow : Window
 
     private async Task StartupAsync()
     {
+        updateTimer.Start();
+        _ = Updates.CheckAsync();
         await Task.Run(() => PreviewSessions.CleanInactive(Settings.Root));
         if (StartupRegistration.IsEnabled) Guard(() => StartupRegistration.Set(true));
         await CheckGameAsync();
-        await CheckUpdates();
     }
 
-    public async Task CheckUpdates()
+    internal async Task HandleUpdateAsync()
     {
-        await updateCheck.WaitAsync();
-        try
+        if (exiting || Updates.State.IsBusy) return;
+        if (Updates.State.Phase == UpdatePhase.Idle)
         {
-            UpdateStatus = await ReleaseUpdates.CheckAsync(Settings);
+            await Updates.CheckAsync();
+            if (!exiting && IsVisible) Announce(Severity.Info, Updates.State.Description);
+            return;
         }
-        catch (Exception)
+        if (Updates.State.Phase == UpdatePhase.Available)
         {
-            UpdateStatus = "The update channel is currently unavailable.";
+            await Updates.DownloadAsync();
+            if (exiting || !IsActive) return;
+            if (Updates.State.Phase != UpdatePhase.Ready)
+            {
+                Report(Updates.State.Description);
+                return;
+            }
         }
-        finally { updateCheck.Release(); }
-        SettingsPage.Refresh();
+        if (Dialog.FinishUpdate(this, Updates.State.Version!) is bool reopen)
+            Guard(() => { Updates.Apply(reopen); Exit(); });
     }
 
     public async Task CheckGameAsync(string? manual = null, string[]? changed = null)
@@ -392,6 +403,8 @@ public partial class MainWindow : Window
         if (exiting)
             return;
         exiting = true;
+        updateTimer.Stop();
+        Updates.Dispose();
         selector?.Close();
         foreach (var shortcut in shortcuts.Values) shortcut.Dispose();
         await viewer.CloseAsync();
@@ -401,6 +414,8 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        updateTimer.Stop();
+        Updates.Dispose();
         monitor.Dispose();
         tray.Dispose();
         base.OnClosed(e);

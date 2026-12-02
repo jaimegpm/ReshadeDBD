@@ -1,11 +1,15 @@
 <Project>
   <PropertyGroup>
-    <BaseIntermediateOutputPath>$(LocalAppData)\ReshadeDBD.Dev\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
-    <BaseOutputPath>$(LocalAppData)\ReshadeDBD.Dev\bin\$(MSBuildProjectName)\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\.artifacts\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)..\.artifacts\bin\$(MSBuildProjectName)\</BaseOutputPath>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <Version>0.6.1</Version>
+    <Version>0.7.0</Version>
+    <RepositoryUrl>https://github.com/jaimegpm/ReshadeDBD</RepositoryUrl>
     <Company>ReshadeDBD</Company>
     <Product>ReshadeDBD</Product>
   </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="UpdateRepository" Value="$(RepositoryUrl)" />
+  </ItemGroup>
 </Project>

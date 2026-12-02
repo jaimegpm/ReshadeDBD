@@ -1,0 +1,48 @@
+<Button x:Class="ReshadeDBD.Views.UpdateButton"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:ReshadeDBD.Controls"
+        xmlns:views="clr-namespace:ReshadeDBD.Views"
+        DataContext="{Binding Updates, RelativeSource={RelativeSource AncestorType=views:MainWindow}}"
+        ToolTip="{Binding State.Action}" ToolTipService.ShowOnDisabled="True"
+        AutomationProperties.Name="{Binding State.Action}" Click="UpdateClick" IsVisibleChanged="VisibilityChanged">
+  <Button.Style>
+    <Style TargetType="Button" BasedOn="{StaticResource Square}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding State.IsBusy}" Value="True">
+          <Setter Property="IsEnabled" Value="False"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State.HasDownload}" Value="True">
+          <Setter Property="Background" Value="{StaticResource SuccessTint}"/>
+          <Setter Property="BorderBrush" Value="{StaticResource SuccessLine}"/>
+          <Setter Property="Foreground" Value="{StaticResource SuccessText}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </Button.Style>
+  <Grid Width="22" Height="22" DataContext="{Binding State}">
+    <ui:Icon x:Name="Glyph" DataContextChanged="StateChanged" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <ui:Icon.Style>
+        <Style TargetType="ui:Icon">
+          <Setter Property="Data" Value="{StaticResource IconRefresh}"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding HasDownload}" Value="True">
+              <Setter Property="Data" Value="{StaticResource IconDownload}"/>
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </ui:Icon.Style>
+      <ui:Icon.RenderTransform><TranslateTransform/></ui:Icon.RenderTransform>
+    </ui:Icon>
+    <ProgressBar Value="{Binding Percent}" Height="2" VerticalAlignment="Bottom" Background="{StaticResource ControlLine}" Foreground="{StaticResource SuccessText}" BorderThickness="0">
+      <ProgressBar.Style>
+        <Style TargetType="ProgressBar">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Phase}" Value="Downloading"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </ProgressBar.Style>
+    </ProgressBar>
+  </Grid>
+</Button>

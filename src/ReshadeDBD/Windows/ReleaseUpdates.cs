@@ -1,38 +1,123 @@
-using ReshadeDBD.Storage;
+using System.ComponentModel;
+using System.Reflection;
 using Velopack;
 
 namespace ReshadeDBD.Windows;
 
-internal static class ReleaseUpdates
+public enum UpdatePhase { Idle, Checking, Available, Downloading, Ready }
+
+public sealed record UpdateState(UpdatePhase Phase, string Description, string? Version = null, int Percent = 0)
 {
-    public static bool IsValid(string source)
+    public bool IsBusy => Phase is UpdatePhase.Checking or UpdatePhase.Downloading;
+    public bool HasDownload => Phase is UpdatePhase.Available or UpdatePhase.Ready;
+    public string Action => Phase switch
     {
-        if (!Uri.TryCreate(source, UriKind.Absolute, out var uri))
-            return false;
-        return uri.IsFile || (uri.Scheme == Uri.UriSchemeHttps && string.IsNullOrEmpty(uri.UserInfo));
+        UpdatePhase.Available => $"Download ReshadeDBD {Version}",
+        UpdatePhase.Ready => $"Install ReshadeDBD {Version}",
+        UpdatePhase.Checking or UpdatePhase.Downloading => Description,
+        _ => "Check for updates"
+    };
+}
+
+public sealed class ReleaseUpdates : INotifyPropertyChanged, IDisposable
+{
+    internal static readonly TimeSpan Interval = TimeSpan.FromMinutes(30);
+    private readonly UpdateManager manager;
+    private readonly CancellationTokenSource lifetime = new();
+    private UpdateInfo? candidate;
+    private VelopackAsset? downloaded;
+    private bool closed;
+    public UpdateState State { get; private set; } = new(UpdatePhase.Idle, "Checks at startup and every 30 minutes.");
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal ReleaseUpdates(UpdateManager manager) => this.manager = manager;
+
+    internal static ReleaseUpdates ForInstallation()
+    {
+        var url = typeof(ReleaseUpdates).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(x => x.Key == "UpdateRepository").Value!;
+        return new(new UpdateManager(new StableReleaseSource(url)));
     }
 
-    public static async Task<string> CheckAsync(SettingsStore settings)
+    internal async Task CheckAsync()
     {
-        var source = settings.Current.UpdateSource;
-        if (string.IsNullOrWhiteSpace(source))
+        if (closed || State.IsBusy) return;
+        Set(new(UpdatePhase.Checking, "Checking for updates..."));
+        try
         {
-            var files = new[] { Path.Combine(AppContext.BaseDirectory, "update-source.txt"), Path.Combine(settings.Root, "update-source.txt") };
-            var file = files.FirstOrDefault(File.Exists);
-            if (file == null)
-                return "Choose an update location to receive new releases.";
-            source = (await File.ReadAllTextAsync(file)).Trim();
+            if (!manager.IsInstalled)
+            {
+                Set(new(UpdatePhase.Idle, "Updates are available in installed builds."));
+                return;
+            }
+            downloaded = manager.UpdatePendingRestart;
+            candidate = await manager.CheckForUpdatesAsync();
+            if (downloaded != null && (candidate == null || downloaded.Version >= candidate.TargetFullRelease.Version))
+                Ready(downloaded);
+            else if (candidate == null)
+                Set(new(UpdatePhase.Idle, "You have the latest version."));
+            else
+                Available($"ReshadeDBD {candidate.TargetFullRelease.Version} is available.");
         }
-        if (!IsValid(source))
-            return "The update location is invalid.";
-        var uri = new Uri(source);
-        var manager = new UpdateManager(uri.IsFile ? uri.LocalPath : uri.AbsoluteUri);
-        if (!manager.IsInstalled)
-            return "Running a development build.";
-        var update = await manager.CheckForUpdatesAsync();
-        if (update == null)
-            return "You are running the latest version on this channel.";
-        await manager.DownloadUpdatesAsync(update);
-        return "An update is ready for the next launch.";
+        catch (Exception)
+        {
+            if (downloaded != null && (candidate == null || downloaded.Version >= candidate.TargetFullRelease.Version))
+                Ready(downloaded);
+            else if (candidate == null)
+                Set(new(UpdatePhase.Idle, "Could not check for updates. Try again when you are online."));
+            else
+                Available("Could not refresh the release information. You can retry the download.");
+        }
+    }
+
+    internal async Task DownloadAsync()
+    {
+        if (closed || State.Phase != UpdatePhase.Available || candidate == null) return;
+        var update = candidate;
+        var version = update.TargetFullRelease.Version.ToString();
+        Set(new(UpdatePhase.Downloading, $"Downloading {version}...", version));
+        var progress = new Progress<int>(value =>
+        {
+            if (!closed && State.Phase == UpdatePhase.Downloading)
+                Set(new(UpdatePhase.Downloading, $"Downloading {version}: {value}%", version, value));
+        });
+        try
+        {
+            await manager.DownloadUpdatesAsync(update, ((IProgress<int>)progress).Report, lifetime.Token);
+            Ready(update.TargetFullRelease);
+        }
+        catch (OperationCanceledException) when (closed) { }
+        catch (Exception)
+        {
+            Available("Download interrupted. Select the download button to try again.");
+        }
+    }
+
+    internal void Apply(bool reopen)
+    {
+        if (closed || downloaded == null) throw new InvalidOperationException("Download the update first.");
+        manager.WaitExitThenApplyUpdates(downloaded, silent: false, restart: reopen);
+    }
+
+    private void Ready(VelopackAsset asset)
+    {
+        downloaded = asset;
+        Set(new(UpdatePhase.Ready, $"ReshadeDBD {asset.Version} is ready to install.", asset.Version.ToString()));
+    }
+
+    private void Available(string detail) => Set(new(UpdatePhase.Available, detail, candidate!.TargetFullRelease.Version.ToString()));
+
+    private void Set(UpdateState state)
+    {
+        if (closed || State == state) return;
+        State = state;
+        PropertyChanged?.Invoke(this, new(nameof(State)));
+    }
+
+    public void Dispose()
+    {
+        if (closed) return;
+        closed = true;
+        lifetime.Cancel();
+        lifetime.Dispose();
     }
 }

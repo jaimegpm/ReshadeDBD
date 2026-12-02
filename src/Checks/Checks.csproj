@@ -6,4 +6,5 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="..\ReshadeDBD\ReshadeDBD.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="..\Installer\Download\ReleaseDownload.cs" Link="Installer\ReleaseDownload.cs" /></ItemGroup>
 </Project>

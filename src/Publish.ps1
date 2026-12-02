@@ -1,12 +1,11 @@
 [CmdletBinding()]
-param([string]$Repository)
+param()
 
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
-    $sourceRepository = gh repo view --json nameWithOwner --jq '.nameWithOwner'
-    if ($LASTEXITCODE -ne 0) { throw 'Sign in to GitHub CLI and configure the source repository.' }
-    if (!$Repository) { $Repository = $sourceRepository }
+    $url = ([xml](Get-Content -Raw (Join-Path $PSScriptRoot 'Directory.Build.props'))).Project.PropertyGroup.RepositoryUrl
+    $Repository = ([uri]$url).AbsolutePath.Trim('/')
 
     $build = Join-Path (Get-Location) 'build'
     $manifest = Join-Path $build 'releases.win.json'
@@ -15,17 +14,20 @@ try {
         $release.FileName -ne "ReshadeDBD.Desktop-$($release.Version)-full.nupkg") { throw 'Invalid release manifest.' }
     $package = Join-Path $build $release.FileName
     $setup = Join-Path $build 'ReshadeDBD.Desktop-win-Setup.exe'
+    $wizard = Join-Path $build 'ReshadeDBDInstaller.exe'
     if ((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash -ne $release.SHA256) { throw 'The package checksum does not match the manifest.' }
-    if (!(Get-AuthenticodeSignature -LiteralPath $setup).SignerCertificate) { throw 'The setup file needs a publisher signature.' }
+    $publisher = (Get-AuthenticodeSignature -LiteralPath $setup).SignerCertificate
+    if (!$publisher -or (Get-AuthenticodeSignature -LiteralPath $wizard).SignerCertificate.Thumbprint -ne $publisher.Thumbprint) { throw 'Both installers must have the same publisher signature.' }
     $tag = "v$($release.Version)"
-    $target = @()
-    if ($Repository -eq $sourceRepository) {
-        $commit = git rev-parse HEAD
-        if ($LASTEXITCODE -ne 0) { throw 'The source commit is unavailable.' }
-        $target = @('--target', $commit)
-    }
-    & gh release create $tag $setup $package $manifest --repo $Repository @target --title "ReshadeDBD $($release.Version)" --notes 'Windows x64 setup and automatic update package.' --draft
+    $commit = git rev-parse HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'The source commit is unavailable.' }
+    & gh release create $tag $wizard $setup $package $manifest --repo $Repository --target $commit --title "ReshadeDBD $($release.Version)" --notes 'Install on Windows with ReshadeDBDInstaller.exe. Existing installations can update from the library or Settings.' --draft
     if ($LASTEXITCODE -ne 0) { throw 'Unable to create the release draft.' }
+    $assets = (gh release view $tag --repo $Repository --json assets | ConvertFrom-Json).assets
+    foreach ($file in @($wizard,$setup,$package,$manifest)) {
+        $remote = $assets | Where-Object name -eq (Split-Path -Leaf $file)
+        if (!$remote -or $remote.digest -ne ('sha256:' + (Get-FileHash -LiteralPath $file).Hash)) { throw "The draft asset does not match $file." }
+    }
     & gh release edit $tag --repo $Repository --draft=false --latest
     if ($LASTEXITCODE -ne 0) { throw 'The uploaded draft still needs to be published.' }
 }

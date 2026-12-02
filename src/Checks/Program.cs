@@ -90,6 +90,8 @@ try
     SelectorChecks.Connection(fixture, GameInstallation.FromFolder(epicRoot)!, epic, Path.Combine(store.Root, "Selector, binding checks"), auto, catalog.Packs[0], Check);
     await EffectChecks.Run(fixture, catalog, imported, temp.FullName, Check);
     await EffectInstallChecks.Run(Path.Combine(temp.FullName, "Effect installation"), Check);
+    await UpdateChecks.Run(temp.FullName, Check);
+    await ReleaseSourceChecks.Run(temp.FullName, Check);
     Console.WriteLine("All checks passed.");
 }
 finally { temp.Delete(true); }

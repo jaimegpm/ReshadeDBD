@@ -64,7 +64,6 @@ public partial class SettingsView : UserControl
         var startup = shell.Integration?.StartupPath;
         StartupRow.Description = startup == null ? "ReShade starts with the preset you used last." : Path.GetFileNameWithoutExtension(startup) + " loads every time the game starts.";
         ClearStartup.Visibility = startup == null ? Visibility.Collapsed : Visibility.Visible;
-        UpdateRow.Description = shell.UpdateStatus;
         if (Sections.SelectedIndex == 2) SelectorSettings.ShowOptions(shell);
         if (Sections.SelectedIndex == 3) Assignments.Open(shell);
     }
@@ -133,20 +132,6 @@ public partial class SettingsView : UserControl
     {
         var dialog = new OpenFileDialog { Title = "Choose the Dead by Daylight shipping executable", Filter = "Dead by Daylight|DeadByDaylight*-Shipping.exe" };
         if (dialog.ShowDialog(shell) == true) await shell.CheckGameAsync(dialog.FileName);
-    }
-    private async void UpdateLocation(object sender, RoutedEventArgs e)
-    {
-        var value = Dialog.Ask(shell, "Update location", "HTTPS address or shared release folder", shell.Settings.Current.UpdateSource ?? "", "Use location", 2048);
-        if (value == null)
-            return;
-        value = value.Trim();
-        if (value.Length > 0 && !ReleaseUpdates.IsValid(value))
-        {
-            Show(Severity.Warning, "Enter an HTTPS address or an absolute folder path");
-            return;
-        }
-        shell.Settings.Change(s => s with { UpdateSource = value.Length > 0 ? value : null });
-        await shell.CheckUpdates();
     }
     private void Guide(object sender, RoutedEventArgs e) => shell.ShowGuide();
 }

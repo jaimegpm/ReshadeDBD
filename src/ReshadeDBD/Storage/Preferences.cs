@@ -17,7 +17,6 @@ public sealed record Preferences
     public Pack[] Packs { get; init; } = [new("NL", "NL", true), new("compFilters", "Comp Filters", true)];
     public string ActivePack { get; init; } = "NL";
     public string? GameFolder { get; init; }
-    public string? UpdateSource { get; init; }
     public string? Realm { get; init; }
     public int Zoom { get; init; } = 100;
     public SelectorOptions Selector { get; init; } = new();

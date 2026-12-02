@@ -14,6 +14,15 @@ internal static class Dialog
     public static void Alert(Window owner, string title, string message) =>
         Show(owner, title, new TextBlock { Text = message, Style = (Style)owner.FindResource("Body") }, "OK", null, false);
 
+    public static bool? FinishUpdate(Window owner, string version)
+    {
+        var reopen = new CheckBox { Content = "Open ReshadeDBD after updating", IsChecked = true, Margin = new Thickness(0, 14, 0, 0) };
+        var body = new StackPanel();
+        body.Children.Add(new TextBlock { Text = $"Close ReshadeDBD and install version {version}. Your packs and settings are saved.", Style = (Style)owner.FindResource("Body") });
+        body.Children.Add(reopen);
+        return Show(owner, "Install update", body, "Install", null, true) == true ? reopen.IsChecked : null;
+    }
+
     public static string? Ask(Window owner, string title, string label, string initial, string action = "Rename", int maxLength = 100)
     {
         var field = new TextBox { Text = initial, MaxLength = maxLength, Margin = new Thickness(0, 8, 0, 0) };

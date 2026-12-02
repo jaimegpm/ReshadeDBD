@@ -1,0 +1,10 @@
+/*
+!/.gitignore
+!/src/
+!/build/
+*.md
+!/README.md
+**/bin/
+**/obj/
+**/*.user
+**/__pycache__/
