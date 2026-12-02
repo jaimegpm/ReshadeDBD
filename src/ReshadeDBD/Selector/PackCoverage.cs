@@ -7,6 +7,7 @@ namespace ReshadeDBD.Selector;
 public sealed class PackCoverage
 {
     private const int ShortestGuess = 4;
+    private readonly ILookup<Preset, SearchMap> users;
     public SelectorIndex Index { get; }
     // Realms and custom maps, because the locations inside a realm follow its preset.
     public SearchMap[] Maps { get; }
@@ -31,12 +32,18 @@ public sealed class PackCoverage
         Own = Maps.Count(m => index.Assignment(m.Name) is { IsFallback: false });
         Uncovered = Maps.Where(m => index.Assignment(m.Name) is { IsFallback: true } &&
             !(pack.MapAssignments.TryGetValue(m.Name, out var saved) && saved.Length == 0)).ToArray();
-        var used = index.Maps.Select(m => index.Assignment(m.Name)).Where(r => r is { IsFallback: false }).Select(r => r!.Preset).ToHashSet();
+        users = index.Maps.Select(m => (Map: m, Use: index.Assignment(m.Name))).Where(use => use.Use is { IsFallback: false }).ToLookup(use => use.Use!.Preset, use => use.Map);
         var standalone = pack.StandalonePresets.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var keys = index.Maps.SelectMany(m => m.Keys).Distinct().ToArray();
-        Unlinked = index.Presets.Select(r => r.Preset).Where(p => p != index.Fallback && !used.Contains(p) && !standalone.Contains(p.RelativePath) &&
+        Unlinked = index.Presets.Select(r => r.Preset).Where(p => p != index.Fallback && !users.Contains(p) && !standalone.Contains(p.RelativePath) &&
             !Names(p, keys)).ToArray();
     }
+
+    // Every map and location that uses a preset as its own.
+    public IEnumerable<SearchMap> MapsUsing(Preset preset) => users[preset];
+
+    // The same as a person would name them: a location is left out when its realm uses the preset too.
+    public SearchMap[] Places(Preset preset) => users[preset].Where(m => m.Parent == null || users[preset].All(realm => realm.Name != m.Parent)).ToArray();
 
     private static bool Names(Preset preset, string[] keys)
     {

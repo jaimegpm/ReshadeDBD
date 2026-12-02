@@ -18,7 +18,6 @@
   <StreamGeometry x:Key="IconChevronRight">M9 18 L15 12 L9 6</StreamGeometry>
   <StreamGeometry x:Key="IconChevronDown">M6 9 L12 15 L18 9</StreamGeometry>
   <StreamGeometry x:Key="IconChevronUp">M18 15 L12 9 L6 15</StreamGeometry>
-  <StreamGeometry x:Key="IconBack">M12 19 L5 12 L12 5 M19 12 H5</StreamGeometry>
   <StreamGeometry x:Key="IconMap">M9 3.5 L3 6 V20.5 L9 18 L15 20.5 L21 18 V3.5 L15 6 Z M9 3.5 V18 M15 6 V20.5</StreamGeometry>
   <StreamGeometry x:Key="IconClose">M18 6 L6 18 M6 6 L18 18</StreamGeometry>
   <StreamGeometry x:Key="IconCheck">M20 6 L9 17 L4 12</StreamGeometry>

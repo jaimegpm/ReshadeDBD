@@ -8,6 +8,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 using System.Windows.Threading;
 using ReshadeDBD.Library;
+using ReshadeDBD.Selector;
 using ReshadeDBD.Storage;
 using ReshadeDBD.Views;
 using ReshadeDBD.Windows;
@@ -74,6 +75,82 @@ internal static class ShellChecks
                 Wait(() => !modal.IsOpen);
                 Console.WriteLine("PASS  map detection and settings open as cards over the library, and a press outside closes them");
 
+                var page = shell.LibraryPage;
+                var coverage = new PackCoverage(shell.Library, shell.Library.Active);
+                var presets = shell.Library.Presets(shell.Library.Active);
+                LibraryView.Tile[] Listed() => page.Tiles.Items.OfType<LibraryView.Tile>().ToArray();
+                LibraryView.Tile Chosen() => (LibraryView.Tile)page.Tiles.SelectedItem;
+                Require(Listed().Length == coverage.Maps.Length && Listed().Count(t => t.Dimmed) == coverage.Maps.Length - coverage.Own && page.MapDetails.IsVisible,
+                    "The board must list every map, dim the ones on the pack default and show the selected map beside them.");
+                var waiting = Listed().First(t => t.Dimmed);
+                page.Tiles.SelectedItem = waiting;
+                var choice = (ComboBox)page.MapDetails.PresetChoice;
+                var source = PresentationSource.FromVisual(shell)!;
+                void Choose(int index)
+                {
+                    choice.IsDropDownOpen = true;
+                    choice.SelectedIndex = index;
+                    choice.IsDropDownOpen = false;
+                }
+                choice.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.MouseWheelEvent });
+                Require(choice.SelectedIndex == 0 && !choice.IsDropDownOpen, "The wheel over a closed preset box must leave its choice alone.");
+                choice.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Down) { RoutedEvent = Keyboard.KeyDownEvent });
+                Require(choice.SelectedIndex == 0 && choice.IsDropDownOpen && Chosen().Dimmed, "An arrow key on a closed preset box must open its list instead of changing the preset.");
+                choice.IsDropDownOpen = false;
+                Choose(2);
+                Wait(() => Chosen() is { Dimmed: false });
+                Require(Chosen().Key == waiting.Key && Chosen().Caption == presets[0].Name &&
+                    shell.Library.Active.MapAssignments.GetValueOrDefault(waiting.Key) == presets[0].RelativePath,
+                    "A preset chosen beside a map must be saved for it and shown on its tile at once.");
+                Capture(shell, screenshots, "board-assigned");
+                Choose(0);
+                Wait(() => Chosen() is { Dimmed: true });
+                Require(!shell.Library.Active.MapAssignments.ContainsKey(waiting.Key), "Automatic must return a map to what the pack gives it.");
+                page.PresetsTab.IsChecked = true;
+                Require(Listed().Length == presets.Length && Listed().Count(t => t.Warning) == coverage.Unlinked.Length && page.PresetDetails.IsVisible && store.Current.PresetsView,
+                    "The presets view must list every preset of the pack, mark the ones without a map and be remembered.");
+                Capture(shell, screenshots, "board-presets");
+                page.Search.Text = presets[^1].Name;
+                Require(Listed().Any(t => t.Key == presets[^1].RelativePath) && Listed().Length < presets.Length, "A preset must be found by its name.");
+                page.Search.Text = "no such preset";
+                Require(Listed().Length == 0 && page.NoMatches.IsVisible && !page.Inspector.IsVisible, "A search without matches must leave the board empty and say so.");
+                page.Search.Text = "";
+                var left = Chosen().Key;
+                Console.WriteLine("PASS  the board lists every map and every preset of the pack, and a preset chosen beside a map is saved at once");
+
+                var guide = shell.Guide;
+                var lit = ((CombinedGeometry)guide.Shade.Data).Geometry2;
+                void Arrow(Key key) => guide.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+                store.Change(s => s with { GuideSeen = false });
+                shell.ShowGuide();
+                Require(guide.Intro.IsVisible && !guide.Card.IsVisible && page.Effect != null && page.MapsTab.IsChecked == true && Chosen().Key == coverage.Maps[0].Name,
+                    "The tour must open on its welcome card over a page out of focus, with the board on its first map.");
+                Capture(shell, screenshots, "tour-welcome");
+                Press(guide.Begin);
+                Arrow(Key.Left);
+                Require(guide.Intro.IsVisible, "The left arrow on the first step must return to the welcome card.");
+                Arrow(Key.Right);
+                Capture(shell, screenshots, "tour-step");
+                var steps = new List<string>();
+                while (guide.IsVisible && steps.Count < 20)
+                {
+                    guide.UpdateLayout();
+                    var part = (Rect)lit.GetAnimationBaseValue(RectangleGeometry.RectProperty);
+                    var card = new Rect(Canvas.GetLeft(guide.Card), Canvas.GetTop(guide.Card), guide.Card.ActualWidth, guide.Card.ActualHeight);
+                    var window = new Rect(0, 0, guide.ActualWidth, guide.ActualHeight);
+                    Require(guide.Card.IsVisible && page.Effect == null && part is { Width: > 0, Height: > 0 } && window.Contains(Rect.Inflate(part, -8, -8)) &&
+                        !card.IntersectsWith(part) && window.Contains(card),
+                        $"The step \"{guide.TitleText.Text}\" must light its part and seat its card beside it inside the window.");
+                    steps.Add(guide.TitleText.Text);
+                    Press(guide.Advance);
+                }
+                Require(steps.Count == 10 && steps.Distinct().Count() == 10 && !guide.IsVisible && store.Current.GuideSeen,
+                    "The tour must walk ten different steps and then count as seen.");
+                Require(page.PresetsTab.IsChecked == true && store.Current.PresetsView && Chosen().Key == left, "The tour must return the view and the tile it found.");
+                page.MapsTab.IsChecked = true;
+                Require(Listed().Length == coverage.Maps.Length && !store.Current.PresetsView, "The maps view must come back with every map.");
+                Console.WriteLine("PASS  the tour opens on a welcome card, lights ten parts of the board in turn and counts as seen once it ends");
+
                 var bar = shell.Frame.Children.OfType<AppTitleBar>().Single();
                 var handle = new WindowInteropHelper(shell).Handle;
                 nint Hit(FrameworkElement part)
@@ -109,6 +186,7 @@ internal static class ShellChecks
 
                 Click(Close);
                 Wait(() => !shell.IsVisible);
+                Require(page.Tiles.Items.Count == 0, "A window hidden in the tray must release its tiles.");
                 feed.Next = new(release with { Version = SemanticVersion.Parse("1.3.0") }, false);
                 _ = shell.Updates.CheckAsync();
                 Wait(() => modal.IsOpen);

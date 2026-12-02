@@ -82,7 +82,7 @@
           <ui:SettingRow Icon="{StaticResource IconDownload}" Header="Updates" Description="{Binding Updates.State.Description, RelativeSource={RelativeSource AncestorType=views:MainWindow}}">
             <views:UpdateButton/>
           </ui:SettingRow>
-          <ui:SettingRow Icon="{StaticResource IconInfo}" Header="Guided setup" Description="Walk through packs, previews and settings again. Your library stays as it is.">
+          <ui:SettingRow Icon="{StaticResource IconInfo}" Header="Guided setup" Description="Take the tour of the quick selector, the board and settings again. Your library stays as it is.">
             <Button Content="Run setup again" Click="Guide"/>
           </ui:SettingRow>
         </StackPanel>

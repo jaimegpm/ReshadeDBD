@@ -22,6 +22,7 @@ public sealed record Preferences
     public string ActivePack { get; init; } = "NL";
     public string? GameFolder { get; init; }
     public string? Realm { get; init; }
+    public bool PresetsView { get; init; }
     public int Zoom { get; init; } = 100;
     public SelectorOptions Selector { get; init; } = new();
     public DetectionOptions Detection { get; init; } = new();

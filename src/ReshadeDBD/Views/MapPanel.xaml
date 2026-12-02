@@ -1,0 +1,14 @@
+<UserControl x:Class="ReshadeDBD.Views.MapPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:ReshadeDBD.Controls" xmlns:views="clr-namespace:ReshadeDBD.Views" Focusable="False">
+  <StackPanel>
+    <ui:PhotoStage x:Name="Stage">
+      <Button Style="{StaticResource OverlaySquare}" ui:Ui.Icon="{StaticResource IconImage}" Click="PhotoMenu" ToolTip="Tile photo" AutomationProperties.Name="Tile photo"/>
+    </ui:PhotoStage>
+    <TextBlock x:Name="MapName" Style="{StaticResource Subtitle}" Margin="0,16,0,0"/>
+    <TextBlock x:Name="MapStatus" Style="{StaticResource Secondary}" Margin="0,3,0,0"/>
+    <TextBlock Text="PRESET" Style="{StaticResource Label}" Margin="0,16,0,6"/>
+    <views:MapPresetBox x:Name="Choices" AutomationProperties.Name="Preset for this map"/>
+    <Button x:Name="LocationsButton" Style="{StaticResource Quiet}" ui:Ui.Icon="{StaticResource IconMap}" HorizontalAlignment="Left" Padding="8,0" Margin="-8,6,0,0" Click="LocationsClick" ToolTip="Give a location inside this map a preset of its own"/>
+    <views:PresetActions x:Name="Actions" Margin="0,14,0,0"/>
+  </StackPanel>
+</UserControl>

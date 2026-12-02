@@ -1,0 +1,24 @@
+<UserControl x:Class="ReshadeDBD.Views.PresetPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:ReshadeDBD.Controls" xmlns:views="clr-namespace:ReshadeDBD.Views" Focusable="False">
+  <StackPanel>
+    <ui:PhotoStage x:Name="Stage">
+      <ui:ChoiceBox x:Name="RealmBox" Width="170" Background="{StaticResource Veil}" BorderBrush="{StaticResource StrongLine}" ui:Ui.Icon="{StaticResource IconMap}" SelectionChanged="RealmChanged" ToolTip="Map photos" AutomationProperties.Name="Map photos"/>
+    </ui:PhotoStage>
+    <TextBlock x:Name="PresetTitle" Style="{StaticResource Subtitle}" Margin="0,16,0,0"/>
+    <TextBlock x:Name="FileLabel" Style="{StaticResource Secondary}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,3,0,0"/>
+
+    <!-- The maps that use the preset, and the way to give it one. -->
+    <TextBlock Text="MAPS" Style="{StaticResource Label}" Margin="0,16,0,6"/>
+    <DockPanel>
+      <ui:Icon x:Name="UsageIcon" DockPanel.Dock="Left" Data="{StaticResource IconLink}" Size="14" Foreground="{StaticResource Warning}" Margin="0,2,8,0" VerticalAlignment="Top"/>
+      <TextBlock x:Name="Usage" Style="{StaticResource Secondary}" Foreground="{StaticResource Muted}"/>
+    </DockPanel>
+    <ui:ChoiceBox x:Name="MapBox" ui:Ui.Placeholder="Link to a map" Margin="0,8,0,0" AutomationProperties.Name="Link to a map"/>
+    <WrapPanel Margin="-8,4,0,0">
+      <Button x:Name="GuessButton" Style="{StaticResource Quiet}" ui:Ui.Icon="{StaticResource IconLink}" Padding="8,0" Click="LinkGuess"/>
+      <Button x:Name="StandaloneButton" Style="{StaticResource Quiet}" Content="Not a map preset" Padding="8,0" Click="StandaloneClick" ToolTip="Keep it as a general preset and stop asking"/>
+      <Button x:Name="DefaultButton" Style="{StaticResource Quiet}" Content="Use as pack default" Padding="8,0" Click="DefaultClick" ToolTip="Use it in menus and on maps without a preset"/>
+    </WrapPanel>
+    <views:PresetActions x:Name="Actions" Margin="0,10,0,0"/>
+  </StackPanel>
+</UserControl>

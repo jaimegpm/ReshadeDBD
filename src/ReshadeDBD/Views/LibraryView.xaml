@@ -1,6 +1,6 @@
-<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:ReshadeDBD.Views" xmlns:ui="clr-namespace:ReshadeDBD.Controls" xmlns:s="clr-namespace:ReshadeDBD.Selector" x:Class="ReshadeDBD.Views.LibraryView">
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:ReshadeDBD.Views" xmlns:ui="clr-namespace:ReshadeDBD.Controls" xmlns:s="clr-namespace:ReshadeDBD.Selector" xmlns:lib="clr-namespace:ReshadeDBD.Library" x:Class="ReshadeDBD.Views.LibraryView">
   <UserControl.Resources>
-    <s:ThumbnailConverter x:Key="Thumbnail"/>
+    <s:ThumbnailConverter x:Key="TilePhoto" Width="{x:Static lib:MapThumbnail.TileWidth}"/>
   </UserControl.Resources>
   <Grid>
     <Grid.ColumnDefinitions>
@@ -8,25 +8,9 @@
       <ColumnDefinition/>
     </Grid.ColumnDefinitions>
 
-    <!-- Sidebar: navigation and packs, with updates and settings at its foot. -->
+    <!-- Sidebar: packs, then the tools that use the active pack, with updates and settings at its foot. -->
     <Border Background="{StaticResource Chrome}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
       <DockPanel Margin="12,14,12,12">
-        <StackPanel DockPanel.Dock="Top">
-          <Button Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconLibrary}" ui:Ui.IsCurrent="True" Content="Library" Focusable="False"/>
-          <Button x:Name="SelectorNav" Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconSearch}" Content="Quick selector" Click="SelectorClick" Margin="0,2,0,0"/>
-          <Button x:Name="DetectionNav" Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconMap}" Click="DetectionClick" Margin="0,2,0,0" AutomationProperties.Name="Map detection, beta">
-            <DockPanel>
-              <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Margin="8,0,0,0">
-                <TextBlock Text="Beta" VerticalAlignment="Center"/>
-              </Border>
-              <TextBlock Text="Map detection" TextTrimming="CharacterEllipsis"/>
-            </DockPanel>
-          </Button>
-          <DockPanel Margin="12,24,0,6">
-            <Button x:Name="ImportButton" DockPanel.Dock="Right" Style="{StaticResource QuietSquare}" Width="28" Height="28" MinHeight="28" ui:Ui.Icon="{StaticResource IconPlus}" Click="ImportClick" ToolTip="Import a folder as a new pack" AutomationProperties.Name="Import a folder as a new pack"/>
-            <TextBlock Text="PACKS" Style="{StaticResource Label}" VerticalAlignment="Center"/>
-          </DockPanel>
-        </StackPanel>
         <StackPanel DockPanel.Dock="Bottom">
           <Border Height="1" Background="{StaticResource Line}" Margin="0,10"/>
           <views:UpdateButton x:Name="UpdateEntry"/>
@@ -37,27 +21,56 @@
             </DockPanel>
           </Button>
         </StackPanel>
-        <ListBox x:Name="PackList" SelectionChanged="PackChanged" AutomationProperties.Name="Active preset pack">
-          <ListBox.ItemTemplate>
-            <DataTemplate>
+        <!-- The pack list takes the room it needs and scrolls before it pushes the tools out of the sidebar. -->
+        <Grid VerticalAlignment="Top">
+          <Grid.RowDefinitions>
+            <RowDefinition/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <Grid x:Name="PacksArea">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition/>
+            </Grid.RowDefinitions>
+            <DockPanel Margin="12,0,0,6">
+              <Button x:Name="ImportButton" DockPanel.Dock="Right" Style="{StaticResource QuietSquare}" Width="28" Height="28" MinHeight="28" ui:Ui.Icon="{StaticResource IconPlus}" Click="ImportClick" ToolTip="Import a folder as a new pack" AutomationProperties.Name="Import a folder as a new pack"/>
+              <TextBlock Text="PACKS" Style="{StaticResource Label}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <ListBox x:Name="PackList" Grid.Row="1" SelectionChanged="PackChanged" AutomationProperties.Name="Active preset pack">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel>
+                    <Border Style="{StaticResource Avatar}" DockPanel.Dock="Left" Margin="0,0,12,0">
+                      <TextBlock Text="{Binding Initials}" FontSize="{StaticResource LabelSize}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <views:EffectBadge DockPanel.Dock="Right" Entry="{Binding Pack}" Audit="{Binding Audit,RelativeSource={RelativeSource AncestorType=views:LibraryView}}" Size="15" Margin="8,0,0,0"/>
+                    <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" VerticalAlignment="Center" Fill="{StaticResource Warning}" Visibility="{Binding AttentionVisibility}" ToolTip="{Binding Attention}" AutomationProperties.Name="{Binding Attention}"/>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Pack.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Text="{Binding Count}" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Subtle}"/>
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Grid>
+          <StackPanel Grid.Row="1" Margin="0,18,0,0">
+            <TextBlock Text="TOOLS" Style="{StaticResource Label}" Margin="12,0,0,8"/>
+            <Button x:Name="SelectorNav" Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconSearch}" Content="Quick selector" Click="SelectorClick"/>
+            <Button x:Name="DetectionNav" Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconMap}" Click="DetectionClick" Margin="0,2,0,0" AutomationProperties.Name="Map detection, beta">
               <DockPanel>
-                <Border Style="{StaticResource Avatar}" DockPanel.Dock="Left" Margin="0,0,12,0">
-                  <TextBlock Text="{Binding Initials}" FontSize="{StaticResource LabelSize}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Margin="8,0,0,0">
+                  <TextBlock Text="Beta" VerticalAlignment="Center"/>
                 </Border>
-                <views:EffectBadge DockPanel.Dock="Right" Entry="{Binding Pack}" Audit="{Binding Audit,RelativeSource={RelativeSource AncestorType=views:LibraryView}}" Size="15" Margin="8,0,0,0"/>
-                <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" VerticalAlignment="Center" Fill="{StaticResource Warning}" Visibility="{Binding AttentionVisibility}" ToolTip="{Binding Attention}" AutomationProperties.Name="{Binding Attention}"/>
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock Text="{Binding Pack.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="{Binding Count}" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Subtle}"/>
-                </StackPanel>
+                <TextBlock Text="Map detection" TextTrimming="CharacterEllipsis"/>
               </DockPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+            </Button>
+          </StackPanel>
+        </Grid>
       </DockPanel>
     </Border>
 
-    <!-- Active pack. -->
+    <!-- Active pack: its name and coverage, the view switch and search, then the board with the selected tile beside it. -->
     <Grid Grid.Column="1" Margin="28,20,28,22">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
@@ -65,151 +78,96 @@
         <RowDefinition Height="Auto"/>
         <RowDefinition/>
       </Grid.RowDefinitions>
-      <DockPanel Margin="0,0,0,18">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button x:Name="MapsButton" ui:Ui.Icon="{StaticResource IconMap}" Click="MapsClick" Margin="0,0,8,0" ToolTip="Choose the preset each map uses" AutomationProperties.Name="Maps">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="Maps" VerticalAlignment="Center"/>
-              <Border x:Name="MapsBadge" Style="{StaticResource Badge}" Margin="8,0,0,0" VerticalAlignment="Center">
-                <TextBlock x:Name="MapsBadgeText" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
-            </StackPanel>
-          </Button>
-          <Button x:Name="PackEffectsButton" Style="{StaticResource Attention}" ui:Ui.Icon="{StaticResource IconAlert}" Click="PackEffects" Margin="0,0,8,0"/>
-          <Button Content="Add presets" ui:Ui.Icon="{StaticResource IconFilePlus}" Click="AddPresets"/>
+      <!-- The search field gives way to the pack name first, down to its narrowest. -->
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition MinWidth="40"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="2*" MinWidth="120" MaxWidth="240"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="PackTitle" Style="{StaticResource PageTitle}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+        <Border x:Name="ViewSwitch" Grid.Column="1" Style="{StaticResource SegmentedGroup}" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="MapsTab" Style="{StaticResource Segment}" GroupName="LibraryView" Checked="ViewChanged" IsChecked="True">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Maps" VerticalAlignment="Center"/>
+                <Border x:Name="MapsBadge" Style="{StaticResource Badge}" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                  <TextBlock x:Name="MapsBadgeText" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="PresetsTab" Style="{StaticResource Segment}" GroupName="LibraryView" Checked="ViewChanged">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Presets" VerticalAlignment="Center"/>
+                <Border x:Name="PresetsBadge" Style="{StaticResource Badge}" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                  <TextBlock x:Name="PresetsBadgeText" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+              </StackPanel>
+            </RadioButton>
+          </StackPanel>
+        </Border>
+        <TextBox x:Name="Search" Grid.Column="2" Margin="8,0,0,0" TextChanged="SearchChanged" ui:Ui.Icon="{StaticResource IconSearch}" ui:Ui.Placeholder="Search maps or presets" AutomationProperties.Name="Search maps or presets"/>
+        <StackPanel Grid.Column="3" Orientation="Horizontal">
+          <Button x:Name="PackEffectsButton" Style="{StaticResource Attention}" ui:Ui.Icon="{StaticResource IconAlert}" Click="PackEffects" Margin="8,0,0,0"/>
+          <Button Content="Add presets" ui:Ui.Icon="{StaticResource IconFilePlus}" Click="AddPresets" Margin="8,0,0,0"/>
           <Button x:Name="PackMenuButton" Style="{StaticResource Square}" ui:Ui.Icon="{StaticResource IconMore}" Margin="8,0,0,0" Click="PackMenuClick" ToolTip="Pack actions" AutomationProperties.Name="Pack actions"/>
         </StackPanel>
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock x:Name="PackTitle" Style="{StaticResource PageTitle}"/>
-          <TextBlock x:Name="PackCount" Style="{StaticResource Secondary}" Margin="0,2,0,0"/>
-        </StackPanel>
-      </DockPanel>
-      <ui:Notice x:Name="Message" Grid.Row="1" IsClosable="True" Visibility="Collapsed" Margin="0,0,0,16" AutomationProperties.LiveSetting="Polite"/>
-
-      <!-- Maps on the pack default and presets no map uses. -->
-      <Border x:Name="CoverageCard" Grid.Row="2" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,0,0,16" Visibility="Collapsed">
-        <DockPanel>
-          <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Review" ui:Ui.Icon="{StaticResource IconMap}" Click="MapsClick" VerticalAlignment="Center" Margin="20,0,0,0"/>
-          <StackPanel VerticalAlignment="Center">
-            <TextBlock x:Name="CoverageTitle" Style="{StaticResource BodyStrong}"/>
-            <ui:Meter x:Name="CoverageMeter" Margin="0,8"/>
-            <TextBlock x:Name="CoverageDetail" Style="{StaticResource Secondary}" Foreground="{StaticResource WarningText}"/>
-          </StackPanel>
-        </DockPanel>
-      </Border>
-
-      <Grid Grid.Row="3">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="288"/>
-          <ColumnDefinition Width="20"/>
-          <ColumnDefinition/>
-        </Grid.ColumnDefinitions>
-        <Border Style="{StaticResource Card}" Padding="8">
-          <DockPanel>
-            <TextBox x:Name="Search" DockPanel.Dock="Top" Margin="0,0,0,6" TextChanged="SearchChanged" ui:Ui.Icon="{StaticResource IconSearch}" ui:Ui.Placeholder="Search presets or maps" AutomationProperties.Name="Search presets"/>
-            <Grid>
-              <ListBox x:Name="PresetList" SelectionChanged="PresetChanged" AutomationProperties.Name="Presets">
-                <ListBox.ItemContainerStyle>
-                  <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                    <Setter Property="Padding" Value="8,7"/>
-                    <Setter Property="ToolTip" Value="{Binding Preset.RelativePath}"/>
-                  </Style>
-                </ListBox.ItemContainerStyle>
-                <ListBox.ItemTemplate>
-                  <DataTemplate>
-                    <DockPanel>
-                      <Border DockPanel.Dock="Left" Width="52" Height="32" CornerRadius="{StaticResource RadiusSmall}" Background="{StaticResource Raised}" Margin="0,0,12,0">
-                        <Grid>
-                          <TextBlock Text="{Binding Initial}" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Subtle}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                          <Border CornerRadius="{StaticResource RadiusSmall}" BorderBrush="{StaticResource WarningLine}" BorderThickness="1" Background="{StaticResource Raised}" Visibility="{Binding UnlinkedVisibility}">
-                            <ui:Icon Data="{StaticResource IconLink}" Size="14" Foreground="{StaticResource WarningText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                          </Border>
-                          <Border CornerRadius="{StaticResource RadiusSmall}">
-                            <Border.Background>
-                              <ImageBrush ImageSource="{Binding Photo,Converter={StaticResource Thumbnail}}" Stretch="UniformToFill"/>
-                            </Border.Background>
-                          </Border>
-                        </Grid>
-                      </Border>
-                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <ui:Icon Data="{StaticResource IconPin}" Size="14" Foreground="{StaticResource AccentText}" Margin="6,0,0,0" ToolTip="Used when the game starts" IsHitTestVisible="True" Visibility="{Binding StartupVisibility}"/>
-                        <views:EffectBadge Entry="{Binding Preset}" Audit="{Binding Audit,RelativeSource={RelativeSource AncestorType=views:LibraryView}}" Size="15" Margin="6,0,0,0"/>
-                      </StackPanel>
-                      <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding Detail}" FontSize="{StaticResource CaptionSize}" TextTrimming="CharacterEllipsis">
-                          <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                              <Setter Property="Foreground" Value="{StaticResource Subtle}"/>
-                              <Style.Triggers>
-                                <DataTrigger Binding="{Binding UnlinkedVisibility}" Value="Visible">
-                                  <Setter Property="Foreground" Value="{StaticResource WarningText}"/>
-                                </DataTrigger>
-                              </Style.Triggers>
-                            </Style>
-                          </TextBlock.Style>
-                        </TextBlock>
-                      </StackPanel>
-                    </DockPanel>
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
-              <StackPanel x:Name="NoMatches" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16">
-                <ui:Icon Data="{StaticResource IconSearch}" Size="22" Foreground="{StaticResource Subtle}" HorizontalAlignment="Center"/>
-                <TextBlock x:Name="NoMatchesText" Style="{StaticResource Secondary}" TextAlignment="Center" Margin="0,10,0,0"/>
-              </StackPanel>
-            </Grid>
-          </DockPanel>
-        </Border>
-
-        <!-- Selected preset. -->
-        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-          <StackPanel x:Name="Detail">
-            <Grid x:Name="Stage" SizeChanged="StageSized">
-              <Border x:Name="Scene" CornerRadius="{StaticResource RadiusCard}" Background="{StaticResource Pane}"/>
-              <Border CornerRadius="{StaticResource RadiusCard}" Background="{StaticResource SceneShade}" IsHitTestVisible="False"/>
-              <Border Style="{StaticResource Chip}" Background="{StaticResource Veil}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Height="26">
-                <TextBlock Text="Original photo" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-              </Border>
-              <ComboBox x:Name="RealmBox" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" MinWidth="170" MaxWidth="240" Background="{StaticResource Veil}" BorderBrush="{StaticResource StrongLine}" ui:Ui.Icon="{StaticResource IconMap}" SelectionChanged="RealmChanged" ToolTip="Map photos" AutomationProperties.Name="Map photos"/>
-              <Button Style="{StaticResource OverlaySquare}" ui:Ui.Icon="{StaticResource IconChevronLeft}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0" Click="PreviousPhoto" ToolTip="Previous photo" AutomationProperties.Name="Previous photo"/>
-              <Button Style="{StaticResource OverlaySquare}" ui:Ui.Icon="{StaticResource IconChevronRight}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0" Click="NextPhoto" ToolTip="Next photo" AutomationProperties.Name="Next photo"/>
-              <Border Style="{StaticResource Chip}" Background="{StaticResource Veil}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" Height="26">
-                <TextBlock x:Name="PhotoCount" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-              </Border>
-            </Grid>
-            <TextBlock x:Name="PresetTitle" Style="{StaticResource Subtitle}" Margin="0,18,0,0"/>
-            <TextBlock x:Name="FileLabel" Style="{StaticResource Secondary}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,3,0,0"/>
-            <WrapPanel Margin="0,16,0,0">
-              <Button x:Name="LiveButton" Content="Apply to game" Style="{StaticResource Primary}" ui:Ui.Icon="{StaticResource IconPlay}" Click="ApplyClick" Margin="0,0,8,8"/>
-              <Button x:Name="PreviewButton" Content="Preview" ui:Ui.Icon="{StaticResource IconEye}" Click="PreviewClick" Margin="0,0,8,8" ToolTip="Open this map with real ReShade effects"/>
-              <Button x:Name="StartupButton" Style="{StaticResource Quiet}" ui:Ui.Icon="{StaticResource IconPin}" Click="StartupClick" Margin="0,0,0,8"/>
-            </WrapPanel>
-            <ui:Notice x:Name="LinkNotice" Margin="0,8,0,0" Visibility="Collapsed">
-              <StackPanel Orientation="Horizontal">
-                <Button Content="Choose a map" ui:Ui.Icon="{StaticResource IconLink}" Click="LinkPreset"/>
-                <Button Style="{StaticResource Quiet}" Content="Not a map preset" Click="StandalonePreset" Margin="6,0,0,0" ToolTip="Keep it as a general preset and stop asking"/>
-              </StackPanel>
-            </ui:Notice>
-            <ui:Notice x:Name="SetupNotice" Margin="0,8,0,0" Visibility="Collapsed">
-              <Button Content="Open installation" Click="GameClick"/>
-            </ui:Notice>
-            <ui:Notice x:Name="EffectsNotice" Margin="0,8,0,0" Visibility="Collapsed">
-              <Button x:Name="PresetEffectsButton" Click="PresetEffects"/>
-            </ui:Notice>
-            <StackPanel x:Name="EffectsReady" Orientation="Horizontal" Margin="2,10,0,0" Visibility="Collapsed">
-              <ui:Icon Data="{StaticResource IconSuccess}" Size="14" Foreground="{StaticResource SuccessText}" VerticalAlignment="Center"/>
-              <TextBlock x:Name="EffectsReadyText" Style="{StaticResource Secondary}" Margin="8,0,0,0" VerticalAlignment="Center"/>
-            </StackPanel>
-          </StackPanel>
-        </ScrollViewer>
-        <StackPanel x:Name="EmptyPack" Grid.Column="2" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="320">
-          <ui:Icon Data="{StaticResource IconFilePlus}" Size="28" Foreground="{StaticResource Subtle}" HorizontalAlignment="Center"/>
-          <TextBlock Text="This pack has no presets yet" Style="{StaticResource BodyStrong}" HorizontalAlignment="Center" Margin="0,14,0,0"/>
-          <TextBlock Text="Add ReShade preset files to start previewing and switching them." Style="{StaticResource Secondary}" TextAlignment="Center" Margin="0,4,0,14"/>
-          <Button Content="Add presets" ui:Ui.Icon="{StaticResource IconFilePlus}" HorizontalAlignment="Center" Click="AddPresets"/>
-        </StackPanel>
       </Grid>
+      <TextBlock x:Name="PackSummary" Grid.Row="1" Style="{StaticResource Secondary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,2,0,16"/>
+      <ui:Notice x:Name="Message" Grid.Row="2" IsClosable="True" Visibility="Collapsed" Margin="0,0,0,16" AutomationProperties.LiveSetting="Polite"/>
+
+      <Grid x:Name="Board" Grid.Row="3">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="5*" MinWidth="300"/>
+          <ColumnDefinition Width="10"/>
+          <ColumnDefinition Width="3*" MinWidth="280" MaxWidth="360"/>
+        </Grid.ColumnDefinitions>
+        <!-- The scroll bar keeps its place so the tiles never resize when it appears. -->
+        <ListBox x:Name="Tiles" SelectionChanged="TileChanged" ScrollViewer.VerticalScrollBarVisibility="Visible">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <ui:TileBoard Footer="{StaticResource TileFooter}" Margin="0,0,10,0" ViewportHeight="{Binding ViewportHeight,RelativeSource={RelativeSource AncestorType=ScrollViewer}}"/>
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem" BasedOn="{StaticResource TileItem}">
+              <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <ui:MapTile Photo="{Binding Photo,Converter={StaticResource TilePhoto}}" Title="{Binding Title}" Caption="{Binding Caption}" IsDimmed="{Binding Dimmed}" IsWarning="{Binding Warning}">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="7" Height="7" Fill="{StaticResource Warning}" VerticalAlignment="Center" Visibility="{Binding NoteVisibility}" ToolTip="{Binding Note}"/>
+                  <ui:Icon Data="{StaticResource IconPin}" Size="14" Foreground="{StaticResource AccentText}" VerticalAlignment="Center" ToolTip="Used when the game starts" IsHitTestVisible="True" Visibility="{Binding PinVisibility}"/>
+                  <views:EffectBadge Entry="{Binding Effects}" Audit="{Binding Audit,RelativeSource={RelativeSource AncestorType=views:LibraryView}}" Size="14" Margin="6,0,0,0"/>
+                </StackPanel>
+              </ui:MapTile>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel x:Name="NoMatches" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16">
+          <ui:Icon Data="{StaticResource IconSearch}" Size="22" Foreground="{StaticResource Subtle}" HorizontalAlignment="Center"/>
+          <TextBlock x:Name="NoMatchesText" Style="{StaticResource Secondary}" TextAlignment="Center" Margin="0,10,0,0"/>
+        </StackPanel>
+
+        <!-- The selected tile in a card that hugs its content and scrolls once the window is too short for it. -->
+        <Border x:Name="Inspector" Grid.Column="2" Style="{StaticResource Card}" Padding="16,16,4,16" VerticalAlignment="Top">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <Grid Margin="0,0,12,0">
+              <views:MapPanel x:Name="MapDetails"/>
+              <views:PresetPanel x:Name="PresetDetails"/>
+            </Grid>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+      <StackPanel x:Name="EmptyPack" Grid.Row="3" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="320">
+        <ui:Icon Data="{StaticResource IconFilePlus}" Size="28" Foreground="{StaticResource Subtle}" HorizontalAlignment="Center"/>
+        <TextBlock Text="This pack has no presets yet" Style="{StaticResource BodyStrong}" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+        <TextBlock Text="Add ReShade preset files to start previewing and switching them." Style="{StaticResource Secondary}" TextAlignment="Center" Margin="0,4,0,14"/>
+        <Button Content="Add presets" ui:Ui.Icon="{StaticResource IconFilePlus}" HorizontalAlignment="Center" Click="AddPresets"/>
+      </StackPanel>
     </Grid>
   </Grid>
 </UserControl>

@@ -20,7 +20,7 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <ui:MapTile Photo="{Binding Photo,Converter={StaticResource Thumbnail}}" Title="{Binding Name}" IsWaiting="True" Height="58" Margin="0,0,6,6" ToolTip="{Binding Name}"/>
+            <ui:MapTile Photo="{Binding Photo,Converter={StaticResource Thumbnail}}" Title="{Binding Name}" IsDimmed="True" FontSize="{StaticResource CaptionSize}" Height="58" Margin="0,0,6,6" ToolTip="{Binding Name}"/>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>

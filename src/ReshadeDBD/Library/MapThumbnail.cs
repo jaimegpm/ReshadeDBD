@@ -4,7 +4,8 @@ namespace ReshadeDBD.Library;
 
 internal static class MapThumbnail
 {
-    public const int ThumbnailWidth = 160, SceneWidth = 1280;
+    // Decoded widths for a list row, a board tile and the photo beside the board.
+    public const int ThumbnailWidth = 160, TileWidth = 400, SceneWidth = 960;
 
     public static BitmapImage Load(string path, int width = ThumbnailWidth)
     {
@@ -21,7 +22,7 @@ internal static class MapThumbnail
 
     public static string Import(string path, string folder)
     {
-        var image = Load(path);
+        var image = Load(path, TileWidth);
         var encoder = new JpegBitmapEncoder { QualityLevel = 85 };
         encoder.Frames.Add(BitmapFrame.Create(image));
         Directory.CreateDirectory(folder);

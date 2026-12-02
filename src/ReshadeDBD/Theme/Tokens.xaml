@@ -67,7 +67,9 @@
   <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
   <sys:Double x:Key="LabelSize">11</sys:Double>
   <sys:Double x:Key="CaptionSize">12</sys:Double>
+  <sys:Double x:Key="NoteSize">13</sys:Double>
   <sys:Double x:Key="BodySize">14</sys:Double>
+  <sys:Double x:Key="HeadingSize">16</sys:Double>
   <sys:Double x:Key="SubtitleSize">20</sys:Double>
   <sys:Double x:Key="TitleSize">26</sys:Double>
 
@@ -77,6 +79,12 @@
   <CornerRadius x:Key="RadiusCard">12</CornerRadius>
   <CornerRadius x:Key="RadiusOverlay">14</CornerRadius>
   <CornerRadius x:Key="RadiusFocus">11</CornerRadius>
+  <!-- A photo inside a tile edge, and the same photo above a caption strip. -->
+  <CornerRadius x:Key="RadiusTilePhoto">7</CornerRadius>
+  <CornerRadius x:Key="RadiusTileTop">7,7,0,0</CornerRadius>
+  <!-- A tile caption strip, and all a tile adds below its photo once its edges count. -->
+  <sys:Double x:Key="TileCaptionHeight">34</sys:Double>
+  <sys:Double x:Key="TileFooter">36</sys:Double>
   <sys:Double x:Key="ControlHeight">34</sys:Double>
   <!-- Title bar: its height, its actions, the app mark and the caption buttons. -->
   <sys:Double x:Key="TitleBarHeight">40</sys:Double>
@@ -91,11 +99,12 @@
   <GridLength x:Key="PanelNavWidth">196</GridLength>
   <Thickness x:Key="PanelContentMargin">24,0,14,4</Thickness>
   <Thickness x:Key="Gutter">20</Thickness>
-  <Thickness x:Key="CardPadding">18,14</Thickness>
 
   <!-- Motion stays short and only runs while a state changes. -->
   <Duration x:Key="FastDuration">0:0:0.12</Duration>
   <Duration x:Key="SlowDuration">0:0:0.18</Duration>
+  <!-- A highlight that travels across the page takes a little longer. -->
+  <Duration x:Key="MoveDuration">0:0:0.28</Duration>
 
   <sys:Double x:Key="{x:Static SystemParameters.VerticalScrollBarWidthKey}">10</sys:Double>
   <sys:Double x:Key="{x:Static SystemParameters.HorizontalScrollBarHeightKey}">10</sys:Double>

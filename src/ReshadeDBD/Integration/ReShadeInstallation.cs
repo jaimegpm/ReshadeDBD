@@ -62,10 +62,16 @@ public sealed class ReShadeInstallation(GameInstallation game)
         }
     }
 
+    // The copy of a preset that the game starts with, kept outside the pack so the game never locks a pack file.
+    private static string StartupCopy(Preset preset, Pack pack, string data) => Path.Combine(data, "Game presets", pack.Id, preset.RelativePath);
+
+    public bool IsStartupDefault(Preset preset, Pack pack, string data) =>
+        string.Equals(StartupPath, StartupCopy(preset, pack, data), StringComparison.OrdinalIgnoreCase);
+
     public void SetStartupDefault(Preset preset, Pack pack, string data)
     {
         EnsureGameClosed(game);
-        var target = Path.Combine(data, "Game presets", pack.Id, preset.RelativePath);
+        var target = StartupCopy(preset, pack, data);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         LiveBindings.Stage(preset, target);
         IniSettings.WriteGeneral(game.Config, new() { ["StartupPresetPath"] = target.Replace(",", ",,") }, data);

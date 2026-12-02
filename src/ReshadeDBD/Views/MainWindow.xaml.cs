@@ -190,7 +190,6 @@ public partial class MainWindow : Window
             fullAudit = false;
             changedPresets.Clear();
             Library.UseCatalog(result.catalog);
-            if (MapsPage.IsVisible) MapsPage.Reload();
             if (Game != null && Game.Root != Settings.Current.GameFolder)
                 Settings.Change(s => s with { GameFolder = Game.Root });
             DetectionError = null;
@@ -210,11 +209,10 @@ public partial class MainWindow : Window
         detectionView.ShowOptions(this);
     }
 
-    public void ReviewEffects(bool pack)
-    {
-        if (!pack && LibraryPage.Selected == null) return;
-        new EffectDetailsWindow(this, Library.Active, pack ? null : LibraryPage.Selected).ShowDialog();
-    }
+    // Reviews the effect files of one preset, or of the whole active pack.
+    public void ReviewEffects(Preset? preset) => new EffectDetailsWindow(this, Library.Active, preset).ShowDialog();
+
+    public bool IsStartupPreset(Preset preset) => Integration?.IsStartupDefault(preset, Library.Active, Settings.Root) == true;
 
     public async Task SwitchPresetAsync(Preset preset, nint previous, ModifierKeys opener, Action? dismiss = null)
     {
@@ -389,7 +387,6 @@ public partial class MainWindow : Window
     {
         if (!IsVisible && severity >= Severity.Warning) tray.Notify(message.Length == 0 ? title : title + " " + message);
         if (settingsView.IsVisible) settingsView.Show(severity, title, message);
-        else if (MapsPage.IsVisible) MapsPage.Show(severity, title, message);
         else LibraryPage.Show(severity, title, message);
     }
 
@@ -425,37 +422,17 @@ public partial class MainWindow : Window
         await Modal.ShowAsync(panel);
     }
 
-    // Opens the maps of the active pack, optionally ready to link one preset to a map.
-    public void OpenMaps(Preset? link = null)
-    {
-        ShowPage(MapsPage);
-        MapsPage.Open(this, link);
-    }
-    public void OpenLibrary()
-    {
-        if (!LibraryPage.IsVisible) LibraryPage.CatalogChanged();
-        ShowPage(LibraryPage);
-    }
-    private void ShowPage(UIElement page)
-    {
-        if (Guide.IsVisible && page != LibraryPage)
-            Guide.End();
-        foreach (var other in new UIElement[] { LibraryPage, MapsPage })
-            other.Visibility = other == page ? Visibility.Visible : Visibility.Collapsed;
-    }
     public void ShowLibraryWindow()
     {
         Show();
         if (WindowState == WindowState.Minimized)
             WindowState = WindowState.Normal;
         Activate();
-        OpenLibrary();
     }
     public void ShowGuide()
     {
         Modal.ClosePanel();
-        OpenLibrary();
-        Guide.Start(LibraryPage.TourTargets);
+        Guide.Start(LibraryPage, Settings.Current.Selector.Shortcut);
     }
     public void Guard(Action action)
     {

@@ -11,8 +11,7 @@
             <ScaleTransform x:Name="UiScale"/>
           </Grid.LayoutTransform>
           <v:LibraryView x:Name="LibraryPage"/>
-          <v:MapsView x:Name="MapsPage" Visibility="Collapsed"/>
-          <v:GuideLayer x:Name="Guide" Visibility="Collapsed"/>
+          <v:GuideLayer x:Name="Guide" Backdrop="{Binding ElementName=LibraryPage}" Visibility="Collapsed"/>
         </Grid>
       </ScrollViewer>
       <v:ModalLayer x:Name="Modal" Backdrop="{Binding ElementName=Viewport}" LayoutTransform="{Binding LayoutTransform, ElementName=Workspace}"/>

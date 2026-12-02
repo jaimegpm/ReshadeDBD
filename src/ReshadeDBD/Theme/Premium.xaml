@@ -52,6 +52,16 @@
     <Setter Property="TextWrapping" Value="Wrap"/>
     <Setter Property="LineHeight" Value="20"/>
   </Style>
+  <!-- A card that explains one thing: its heading and its text. -->
+  <Style x:Key="Heading" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource HeadingSize}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource Body}">
+    <Setter Property="FontSize" Value="{StaticResource NoteSize}"/>
+    <Setter Property="LineHeight" Value="19"/>
+  </Style>
   <Style x:Key="BodyStrong" TargetType="TextBlock">
     <Setter Property="FontSize" Value="{StaticResource BodySize}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
@@ -402,7 +412,7 @@
     </Setter>
   </Style>
 
-  <!-- Drop-down lists open as a floating card under the field. -->
+  <!-- Drop-down lists open as a floating card under the field, and show their placeholder while nothing is chosen. -->
   <Style TargetType="ComboBox">
     <Setter Property="Foreground" Value="{StaticResource Ink}"/>
     <Setter Property="Background" Value="{StaticResource Pane}"/>
@@ -434,7 +444,10 @@
             <DockPanel Margin="12,0,10,0" IsHitTestVisible="False">
               <ui:Icon DockPanel.Dock="Right" Data="{StaticResource IconChevronDown}" Size="14" Foreground="{StaticResource Subtle}" Margin="8,0,0,0" VerticalAlignment="Center"/>
               <ui:Icon x:Name="Lead" DockPanel.Dock="Left" Data="{TemplateBinding ui:Ui.Icon}" Foreground="{StaticResource Subtle}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-              <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style></ContentPresenter.Resources></ContentPresenter>
+              <Grid>
+                <TextBlock x:Name="Prompt" Text="{TemplateBinding ui:Ui.Placeholder}" Foreground="{StaticResource Subtle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+                <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style></ContentPresenter.Resources></ContentPresenter>
+              </Grid>
             </DockPanel>
             <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade" HorizontalOffset="-10" VerticalOffset="-2">
               <Grid Margin="10,6,10,14">
@@ -452,6 +465,9 @@
           <ControlTemplate.Triggers>
             <Trigger Property="ui:Ui.Icon" Value="{x:Null}">
               <Setter TargetName="Lead" Property="Visibility" Value="Collapsed"/>
+            </Trigger>
+            <Trigger Property="SelectedItem" Value="{x:Null}">
+              <Setter TargetName="Prompt" Property="Visibility" Value="Visible"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Opacity" Value=".4"/>
@@ -762,40 +778,78 @@
     <Setter Property="SnapsToDevicePixels" Value="True"/>
   </Style>
 
-  <!-- Map tiles: a photo with its caption, and the list entry that selects one. -->
+  <!-- Map tiles: a photo with its name and caption, the list entry that selects one and the larger photo beside the board. -->
   <Style TargetType="ui:MapTile">
     <Setter Property="Focusable" Value="False"/>
+    <Setter Property="FontSize" Value="{StaticResource BodySize}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ui:MapTile">
-          <Grid>
-            <Border CornerRadius="{StaticResource Radius}" Background="{StaticResource Raised}"/>
-            <ui:Icon x:Name="Placeholder" Data="{StaticResource IconMap}" Size="18" Foreground="{StaticResource Subtle}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
-            <Border x:Name="Picture" CornerRadius="{StaticResource Radius}">
-              <Border.Background>
-                <ImageBrush ImageSource="{Binding Photo,RelativeSource={RelativeSource TemplatedParent}}" Stretch="UniformToFill"/>
-              </Border.Background>
-            </Border>
-            <Border CornerRadius="{StaticResource Radius}" Background="{StaticResource TileShade}"/>
-            <StackPanel VerticalAlignment="Bottom" Margin="8,0,8,6">
-              <TextBlock Text="{TemplateBinding Title}" FontSize="{StaticResource CaptionSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-              <TextBlock x:Name="Detail" Text="{TemplateBinding Caption}" FontSize="{StaticResource LabelSize}" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
-            </StackPanel>
-            <Border x:Name="Edge" CornerRadius="{StaticResource Radius}" BorderThickness="1" BorderBrush="{StaticResource Line}"/>
-          </Grid>
+          <Border CornerRadius="{StaticResource Radius}" Background="{StaticResource Chrome}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+            <DockPanel>
+              <DockPanel x:Name="PART_Caption" DockPanel.Dock="Bottom" Height="{StaticResource TileCaptionHeight}" Background="Transparent">
+                <ContentPresenter DockPanel.Dock="Right" VerticalAlignment="Center" Margin="6,0,10,0"/>
+                <TextBlock x:Name="Detail" Text="{TemplateBinding Caption}" FontSize="{StaticResource CaptionSize}" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+              <Grid>
+                <Border x:Name="Back" CornerRadius="{StaticResource RadiusTileTop}" Background="{StaticResource Raised}"/>
+                <ui:Icon x:Name="Placeholder" Data="{StaticResource IconMap}" Size="20" Foreground="{StaticResource Subtle}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <Border x:Name="Picture" CornerRadius="{StaticResource RadiusTileTop}">
+                  <Border.Background>
+                    <ImageBrush ImageSource="{Binding Photo,RelativeSource={RelativeSource TemplatedParent}}" Stretch="UniformToFill"/>
+                  </Border.Background>
+                </Border>
+                <Border x:Name="Shade" CornerRadius="{StaticResource RadiusTileTop}" Background="{StaticResource TileShade}"/>
+                <TextBlock x:Name="PART_Name" Text="{TemplateBinding Title}" FontWeight="SemiBold" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,10,7" TextTrimming="CharacterEllipsis"/>
+              </Grid>
+            </DockPanel>
+          </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="Photo" Value="{x:Null}">
               <Setter TargetName="Placeholder" Property="Visibility" Value="Visible"/>
             </Trigger>
             <Trigger Property="Caption" Value="">
-              <Setter TargetName="Detail" Property="Visibility" Value="Collapsed"/>
+              <Setter TargetName="PART_Caption" Property="Visibility" Value="Collapsed"/>
+              <Setter TargetName="Back" Property="CornerRadius" Value="{StaticResource RadiusTilePhoto}"/>
+              <Setter TargetName="Picture" Property="CornerRadius" Value="{StaticResource RadiusTilePhoto}"/>
+              <Setter TargetName="Shade" Property="CornerRadius" Value="{StaticResource RadiusTilePhoto}"/>
             </Trigger>
-            <Trigger Property="IsWaiting" Value="True">
+            <Trigger Property="IsDimmed" Value="True">
               <Setter TargetName="Picture" Property="Opacity" Value=".4"/>
-              <Setter TargetName="Edge" Property="BorderBrush" Value="{StaticResource Warning}"/>
+              <Setter TargetName="Detail" Property="Foreground" Value="{StaticResource Subtle}"/>
+              <Setter TargetName="Detail" Property="FontWeight" Value="Normal"/>
+            </Trigger>
+            <Trigger Property="IsWarning" Value="True">
               <Setter TargetName="Detail" Property="Foreground" Value="{StaticResource WarningText}"/>
+              <Setter TargetName="Detail" Property="FontWeight" Value="Normal"/>
             </Trigger>
           </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType="ui:PhotoStage">
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ui:PhotoStage">
+          <Grid>
+            <Border CornerRadius="{StaticResource Radius}" Background="{StaticResource Pane}"/>
+            <ui:Icon Data="{StaticResource IconMap}" Size="26" Foreground="{StaticResource Subtle}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border x:Name="PART_Scene" CornerRadius="{StaticResource Radius}"/>
+            <Border CornerRadius="{StaticResource Radius}" Background="{StaticResource SceneShade}" IsHitTestVisible="False"/>
+            <Border x:Name="PART_Label" Style="{StaticResource Chip}" Background="{StaticResource Veil}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" Height="26">
+              <TextBlock Text="Original photo" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+            </Border>
+            <ContentPresenter HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"/>
+            <Grid x:Name="PART_Browse">
+              <Button x:Name="PART_Previous" Style="{StaticResource OverlaySquare}" ui:Ui.Icon="{StaticResource IconChevronLeft}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0" ToolTip="Previous photo" AutomationProperties.Name="Previous photo"/>
+              <Button x:Name="PART_Next" Style="{StaticResource OverlaySquare}" ui:Ui.Icon="{StaticResource IconChevronRight}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0" ToolTip="Next photo" AutomationProperties.Name="Next photo"/>
+              <Border Style="{StaticResource Chip}" Background="{StaticResource Veil}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10" Height="26">
+                <TextBlock x:Name="PART_Count" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+              </Border>
+            </Grid>
+          </Grid>
         </ControlTemplate>
       </Setter.Value>
     </Setter>

@@ -14,45 +14,71 @@ using ReshadeDBD.Storage;
 
 namespace ReshadeDBD.Views;
 
+// The parts of the library that the guided tour points at.
+public enum TourStop { Selector, Detection, Packs, TileName, TilePreset, DefaultTile, PresetChoice, Preview, Views, Settings }
+
+// The active pack as a board: every map with its preset, or every preset with its map, and the selected tile beside it.
 public partial class LibraryView : UserControl
 {
     public sealed record PackEntry(Pack Pack, string Initials, string Count, string Attention)
     {
         public Visibility AttentionVisibility => Attention.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
-    public sealed record PresetEntry(Preset Preset, string Title, string Detail, string? Photo, string Initial, Visibility StartupVisibility, Visibility UnlinkedVisibility);
+
+    // A map with the preset it uses, or a preset with the map it is known by.
+    public sealed record Tile(string Key, string Title, string Caption, string? Photo, SearchMap? Map, Preset? Preset)
+    {
+        public bool Dimmed { get; init; }
+        public bool Warning { get; init; }
+        public bool Pinned { get; init; }
+        // The reason a map still asks for a decision, shown beside its caption.
+        public string Note { get; init; } = "";
+        // The preset whose effect files the tile reports on.
+        public Preset? Effects { get; init; }
+        public Visibility NoteVisibility => Note.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility PinVisibility => Pinned ? Visibility.Visible : Visibility.Collapsed;
+        public string Label => string.Join(", ", new[] { Title, Caption, Pinned ? "used when the game starts" : "", Note }.Where(part => part.Length > 0));
+    }
 
     public static readonly DependencyProperty AuditProperty = DependencyProperty.Register(nameof(Audit), typeof(EffectAudit), typeof(LibraryView));
     public EffectAudit? Audit { get => (EffectAudit?)GetValue(AuditProperty); private set => SetValue(AuditProperty, value); }
 
+    private const string UndecidedNote = "Uses the pack default. Choose a preset for it, or keep the default from the pack menu.";
     private MainWindow shell = null!;
     private PresetLibrary library = null!;
     private readonly DispatcherTimer messageTimer = new() { Interval = TimeSpan.FromSeconds(6) };
     private PackCoverage? coverage;
     private bool syncing;
-    private int photo;
-    public Preset? Selected => (PresetList.SelectedItem as PresetEntry)?.Preset;
-    public Realm? SceneMap => RealmBox.SelectedItem as Realm;
-    public FrameworkElement[] TourTargets => [PackList, ImportButton, PreviewButton, SettingsButton];
+    private bool ShowsPresets => PresetsTab.IsChecked == true;
+    private Tile? SelectedTile => Tiles.SelectedItem as Tile;
 
     public LibraryView()
     {
         InitializeComponent();
+        // A hidden window holds no tile photos, and a shown one reads the pack again.
         IsVisibleChanged += (_, _) =>
         {
-            if (IsVisible) ShowPhoto();
-            else Scene.Background = null;
+            if (IsVisible) Refresh();
+            else
+            {
+                Tiles.ItemsSource = null;
+                ((ThumbnailConverter)Resources["TilePhoto"]).Clear();
+            }
         };
         messageTimer.Tick += (_, _) => Message.Close();
         Message.Closed += messageTimer.Stop;
+        MapDetails.Changed += Updated;
+        PresetDetails.Changed += Updated;
     }
 
     public void Connect(MainWindow window)
     {
         shell = window;
         library = window.Library;
-        RealmBox.ItemsSource = library.Maps;
-        SelectorNav.SetValue(Ui.HintProperty, shell.Settings.Current.Selector.Shortcut.ShortLabel);
+        syncing = true;
+        PresetsTab.IsChecked = shell.Settings.Current.PresetsView;
+        syncing = false;
+        ShortcutChanged();
         RefreshPacks();
         PackList.ContextMenu = PackMenu();
         PackList.ContextMenuOpening += (_, _) => PackList.ContextMenu = PackMenu();
@@ -63,7 +89,7 @@ public partial class LibraryView : UserControl
         };
     }
 
-    // Shows a message above the presets. Confirmations fade on their own; problems stay until dismissed.
+    // Shows a message above the board, where a confirmation fades on its own and a problem stays until dismissed.
     public void Show(Severity severity, string title, string message = "")
     {
         messageTimer.Stop();
@@ -71,15 +97,11 @@ public partial class LibraryView : UserControl
         if (severity is Severity.Success or Severity.Info) messageTimer.Start();
     }
 
-    public void Reload() => RefreshPacks();
-
     // The catalog changes when files change on disk, so the search text and selection are kept.
     public void CatalogChanged()
     {
         Audit = shell.Audit;
-        ListPacks();
-        PackTitle.Text = library.Active.Name;
-        RefreshPresets();
+        Updated();
     }
 
     public void ShortcutChanged() => SelectorNav.SetValue(Ui.HintProperty, shell.Settings.Current.Selector.Shortcut.ShortLabel);
@@ -88,8 +110,10 @@ public partial class LibraryView : UserControl
     {
         var menu = new ContextMenu();
         menu.Items.Add(MenuEntry("Rename pack", "IconRename", RenameClick));
-        if (coverage?.Index.Fallback != null) menu.Items.Add(MenuEntry("Maps", "IconMap", MapsClick));
         menu.Items.Add(MenuEntry("Add presets", "IconFilePlus", AddPresets));
+        menu.Items.Add(MenuEntry("Add map", "IconPlus", AddMap));
+        if (coverage is { Uncovered.Length: > 0 and var waiting })
+            menu.Items.Add(MenuEntry(waiting == 1 ? "Keep the default on 1 map" : $"Keep the default on {waiting} maps", "IconCheck", KeepDefaults));
         menu.Items.Add(MenuEntry("Show files", "IconFolder", ShowFiles));
         menu.Items.Add(new Separator());
         // Opening the effect files installs what is missing, so the entry says so.
@@ -114,8 +138,7 @@ public partial class LibraryView : UserControl
         menu.IsOpen = true;
     }
 
-    private void PackEffects(object sender, RoutedEventArgs e) => shell.ReviewEffects(true);
-    private void PresetEffects(object sender, RoutedEventArgs e) => shell.ReviewEffects(false);
+    private void PackEffects(object sender, RoutedEventArgs e) => shell.ReviewEffects(null);
     private void ShowFiles(object sender, RoutedEventArgs e) =>
         shell.Guard(() => Process.Start(new ProcessStartInfo(library.Folder(library.Active)) { UseShellExecute = true }));
 
@@ -131,6 +154,28 @@ public partial class LibraryView : UserControl
             Show(Severity.Success, $"Added {dialog.FileNames.Length} {(dialog.FileNames.Length == 1 ? "preset" : "presets")} to {pack.Name}");
         }
         catch (Exception ex) { shell.Report(ex.Message); }
+    }
+
+    private async void AddMap(object sender, RoutedEventArgs e)
+    {
+        var name = (await Dialog.AskAsync(shell, "Add map", "Map name", "", "Add"))?.Trim();
+        if (string.IsNullOrEmpty(name)) return;
+        var existing = coverage?.Index.Maps.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (existing == null)
+        {
+            shell.Guard(() => library.AddMap(name));
+            if (!library.Active.CustomMaps.Contains(name, StringComparer.OrdinalIgnoreCase)) return;
+        }
+        ListPacks();
+        ShowView(false, existing?.Parent ?? existing?.Name ?? name);
+    }
+
+    // Accepts the pack default on every map that still asks for a preset.
+    private void KeepDefaults(object sender, RoutedEventArgs e)
+    {
+        if (coverage is not { Uncovered.Length: > 0 } waiting) return;
+        shell.Guard(() => library.KeepDefault(waiting.Uncovered.Select(m => m.Name)));
+        Updated();
     }
 
     private void SelectorClick(object sender, RoutedEventArgs e) => shell.OpenSelector();
@@ -159,66 +204,160 @@ public partial class LibraryView : UserControl
         return letters.ToUpperInvariant();
     }
 
-    private void LoadPack()
+    // Another pack starts without the search and on the tile remembered for the view.
+    private void LoadPack() => Display(ShowsPresets, null);
+
+    // A choice in the board changed what the pack covers, so the pack list and the tiles follow.
+    private void Updated()
     {
-        var pack = library.Active;
-        PackTitle.Text = pack.Name;
-        syncing = true;
-        Search.Clear();
-        syncing = false;
-        RefreshPresets();
+        ListPacks();
+        Refresh();
     }
 
-    private void RefreshPresets()
+    // Lists the tiles of the current view and keeps the named one selected, or the one already selected, or the one remembered.
+    private void Refresh(string? focus = null)
     {
+        if (!IsVisible || library == null) return;
         var pack = library.Active;
-        var all = library.Presets(pack);
+        var presets = library.Presets(pack);
         var index = new SelectorIndex(library, pack);
         coverage = new PackCoverage(index, pack);
-        var matches = PresetLibrary.Search(all, Search.Text).ToHashSet();
-        var startup = shell.Integration?.StartupPath;
-        var entries = index.Presets.Where(r => matches.Contains(r.Preset)).Select(r =>
-        {
-            var unlinked = coverage.Unlinked.Contains(r.Preset);
-            return new PresetEntry(r.Preset, r.Title, unlinked ? "Not linked to a map" : Describe(r), r.Photo, unlinked ? "" : r.Initial,
-                IsStartup(r.Preset, startup) ? Visibility.Visible : Visibility.Collapsed, unlinked ? Visibility.Visible : Visibility.Collapsed);
-        }).ToArray();
-        var fallback = index.Fallback?.Name;
-        PackCount.Text = Count(all.Length) + (fallback == null ? "" : "  ·  Default " + fallback);
+        var query = MapCatalog.Normalize(Search.Text);
+        var tiles = ShowsPresets ? PresetTiles(index, presets, query) : MapTiles(index, query);
+        var current = SelectedTile is { } tile && (tile.Map == null) == ShowsPresets ? tile.Key : null;
+        var key = focus ?? current ?? (ShowsPresets ? pack.Selection : shell.Settings.Current.Realm);
         syncing = true;
-        PresetList.ItemsSource = entries;
-        PresetList.SelectedItem = entries.FirstOrDefault(p => p.Preset.RelativePath == pack.Selection) ?? entries.FirstOrDefault();
+        Tiles.ItemsSource = tiles;
+        Tiles.SelectedItem = tiles.FirstOrDefault(t => t.Key == key) ?? tiles.FirstOrDefault();
         syncing = false;
-        NoMatchesText.Text = all.Length == 0 ? "No presets in this pack" : "No presets match \"" + Search.Text.Trim() + "\"";
-        NoMatches.Visibility = entries.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        Detail.Visibility = entries.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        EmptyPack.Visibility = all.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        ShowCoverage(coverage);
+        if (SelectedTile != null) Tiles.ScrollIntoView(SelectedTile);
+
+        PackTitle.Text = pack.Name;
+        PackSummary.Text = Summary(presets.Length);
+        ShowBadge(MapsBadge, MapsBadgeText, MapsTab, "Maps", coverage.Uncovered.Length, "without a preset");
+        ShowBadge(PresetsBadge, PresetsBadgeText, PresetsTab, "Presets", coverage.Unlinked.Length, "without a map");
+        AutomationProperties.SetName(Tiles, ShowsPresets ? "Presets" : "Maps");
+        NoMatchesText.Text = $"No {(ShowsPresets ? "presets" : "maps")} match \"{Search.Text.Trim()}\"";
+        NoMatches.Visibility = tiles.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        Board.Visibility = presets.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        EmptyPack.Visibility = presets.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         ShowSelection();
-        RefreshStatus();
     }
 
-    private void ShowCoverage(PackCoverage coverage)
+    private Tile[] MapTiles(SelectorIndex index, string query)
     {
-        var waiting = coverage.Attention > 0 ? Visibility.Visible : Visibility.Collapsed;
-        MapsButton.IsEnabled = coverage.Index.Fallback != null;
-        MapsBadge.Visibility = CoverageCard.Visibility = waiting;
-        MapsBadgeText.Text = coverage.Attention.ToString(CultureInfo.InvariantCulture);
-        AutomationProperties.SetName(MapsButton, coverage.Attention > 0 ? "Maps, " + coverage.Summary : "Maps");
-        var decided = coverage.Maps.Length - coverage.Uncovered.Length;
-        CoverageTitle.Text = $"{decided} of {coverage.Maps.Length} maps have a preset";
-        CoverageMeter.Value = decided;
-        CoverageMeter.Maximum = coverage.Maps.Length;
-        CoverageDetail.Text = coverage.Summary;
+        var waiting = coverage!.Uncovered.ToHashSet();
+        return coverage.Maps.Where(m => Matches(index, m, query)).Select(m =>
+        {
+            var result = index.Assignment(m.Name);
+            var own = result is { IsFallback: false } ? result.Preset : null;
+            return new Tile(m.Name, m.Name, own?.Name ?? "Pack default", result?.Photo ?? m.Album?.Images.FirstOrDefault(), m, result?.Preset)
+            {
+                Dimmed = own == null,
+                Effects = own,
+                Note = waiting.Contains(m) ? UndecidedNote : ""
+            };
+        }).ToArray();
     }
 
-    // The map a preset is known by, or where it sits when no map matches it.
-    private static string Describe(SelectorResult result) =>
-        result.Detail != result.Preset.RelativePath ? result.Detail
-        : Path.GetDirectoryName(result.Preset.RelativePath) is { Length: > 0 } folder ? folder : "No map";
+    // A map answers to its own names, to the locations inside it and to the preset it uses.
+    private static bool Matches(SelectorIndex index, SearchMap map, string query) => query.Length == 0 ||
+        index.Maps.Where(m => m == map || m.Parent == map.Name).SelectMany(m => m.Keys).Any(key => key.Contains(query, StringComparison.Ordinal)) ||
+        index.Assignment(map.Name) is { } result && MapCatalog.Normalize(result.Preset.Name).Contains(query, StringComparison.Ordinal);
 
-    private bool IsStartup(Preset preset, string? startup) => startup != null &&
-        string.Equals(startup, Path.Combine(shell.Settings.Root, "Game presets", library.Active.Id, preset.RelativePath), StringComparison.OrdinalIgnoreCase);
+    private Tile[] PresetTiles(SelectorIndex index, Preset[] presets, string query)
+    {
+        var named = PresetLibrary.Search(presets, query).ToHashSet();
+        var unlinked = coverage!.Unlinked.ToHashSet();
+        return index.Presets.Where(r => named.Contains(r.Preset) || coverage.MapsUsing(r.Preset).SelectMany(m => m.Keys).Any(key => key.Contains(query, StringComparison.Ordinal)))
+            .Select(r =>
+            {
+                var places = coverage.Places(r.Preset);
+                var photo = places.Select(m => index.Assignment(m.Name)?.Photo).FirstOrDefault(p => p != null) ?? r.Photo;
+                return new Tile(r.Preset.RelativePath, r.Title, unlinked.Contains(r.Preset) ? "Not linked to a map" : Describe(r.Preset, places), photo, null, r.Preset)
+                {
+                    Warning = unlinked.Contains(r.Preset),
+                    Pinned = shell.IsStartupPreset(r.Preset),
+                    Effects = r.Preset
+                };
+            }).ToArray();
+    }
+
+    // Where a preset is used: its map, how many maps, or the folder it sits in when no map uses it.
+    private string Describe(Preset preset, SearchMap[] places) =>
+        preset == coverage!.Index.Fallback ? "Pack default"
+        : places.Length > 1 ? $"{places.Length} maps"
+        : places.Length == 1 ? places[0].Name
+        : Path.GetDirectoryName(preset.RelativePath) is { Length: > 0 } folder ? folder : "No map";
+
+    private string Summary(int presets)
+    {
+        if (coverage?.Index.Fallback is not { } fallback) return Count(presets);
+        var rest = coverage.Maps.Length - coverage.Own;
+        return string.Join("  ·  ", new[]
+        {
+            Count(presets),
+            $"{coverage.Own} of {coverage.Maps.Length} maps have their own preset",
+            rest == 0 ? null : $"{rest} {(rest == 1 ? "uses" : "use")} the default {fallback.Name}"
+        }.Where(part => part != null));
+    }
+
+    private static void ShowBadge(Border badge, TextBlock text, RadioButton tab, string view, int count, string reason)
+    {
+        badge.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        text.Text = count.ToString(CultureInfo.InvariantCulture);
+        AutomationProperties.SetName(tab, count > 0 ? $"{view}, {count} {reason}" : view);
+    }
+
+    private void ShowSelection()
+    {
+        var tile = SelectedTile;
+        Inspector.Visibility = tile == null ? Visibility.Collapsed : Visibility.Visible;
+        MapDetails.Visibility = tile?.Map != null ? Visibility.Visible : Visibility.Collapsed;
+        PresetDetails.Visibility = tile is { Map: null } ? Visibility.Visible : Visibility.Collapsed;
+        if (tile?.Map is { } map) MapDetails.Show(shell, coverage!.Index, map);
+        else if (tile?.Preset is { } preset) PresetDetails.Show(shell, coverage!, preset);
+    }
+
+    // Each view opens on the tile it was left on.
+    private void Remember()
+    {
+        if (SelectedTile is not { } tile) return;
+        if (tile.Map == null) library.Select(tile.Preset!);
+        else if (shell.Settings.Current.Realm != tile.Key) shell.Settings.Change(s => s with { Realm = tile.Key });
+    }
+
+    // Switches the board between maps and presets, on the named tile when there is one, and remembers both.
+    private void ShowView(bool presets, string? focus = null)
+    {
+        Display(presets, focus);
+        if (shell.Settings.Current.PresetsView != presets) shell.Settings.Change(s => s with { PresetsView = presets });
+        if (focus != null) Remember();
+    }
+
+    // Shows a view without its search, on the named tile or on the one remembered for it.
+    private void Display(bool presets, string? focus)
+    {
+        syncing = true;
+        (presets ? PresetsTab : MapsTab).IsChecked = true;
+        Search.Clear();
+        Tiles.ItemsSource = null;
+        syncing = false;
+        Refresh(focus);
+    }
+
+    private void ViewChanged(object sender, RoutedEventArgs e)
+    {
+        if (syncing || library == null) return;
+        var presets = ShowsPresets;
+        shell.Settings.Change(s => s with { PresetsView = presets });
+        // The selection follows across views: a map opens on its preset, and a preset on a map that uses it.
+        var from = SelectedTile?.Preset;
+        var focus = from == null ? null : presets ? from.RelativePath
+            : coverage?.Maps.FirstOrDefault(m => coverage.Index.Assignment(m.Name) is { IsFallback: false } result && result.Preset == from)?.Name;
+        Refresh(focus);
+        if (focus != null) Remember();
+    }
 
     private void PackChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -226,32 +365,19 @@ public partial class LibraryView : UserControl
             return;
         library.Activate(entry.Pack.Id);
         LoadPack();
-    }
-    private void SearchChanged(object sender, TextChangedEventArgs e)
-    {
-        if (!syncing && library != null)
-            RefreshPresets();
-    }
-    private void PresetChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!syncing && library != null)
-        {
-            ShowSelection();
-            RefreshStatus();
-        }
+        RefreshStatus();
     }
 
-    private void ShowSelection()
+    private void SearchChanged(object sender, TextChangedEventArgs e)
     {
-        if (Selected is not { } preset)
-            return;
-        var prior = library.Active.Selection;
-        library.Select(preset);
-        PresetTitle.Text = preset.Name;
-        FileLabel.Text = library.Active.Name + "  /  " + preset.RelativePath;
-        FileLabel.ToolTip = preset.FilePath;
-        var saved = library.Maps.FirstOrDefault(m => m.Name == shell.Settings.Current.Realm);
-        RealmBox.SelectedItem = prior == preset.RelativePath ? saved ?? preset.Map ?? library.Maps[0] : preset.Map ?? saved ?? library.Maps[0];
+        if (!syncing && library != null) Refresh();
+    }
+
+    private void TileChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (syncing || library == null) return;
+        Remember();
+        ShowSelection();
     }
 
     public void RefreshStatus()
@@ -263,107 +389,20 @@ public partial class LibraryView : UserControl
             : game == null ? "Dead by Daylight was not found. Choose its folder under Installation."
             : ready ? null : ReShadeCompatibility.Describe(game.State);
         SetupDot.Visibility = issue == null ? Visibility.Collapsed : Visibility.Visible;
-        SetupDot.Fill = Brush(game == null || shell.DetectionError != null ? "Danger" : "Warning");
+        SetupDot.Fill = (Brush)FindResource(game == null || shell.DetectionError != null ? "Danger" : "Warning");
         SettingsButton.ToolTip = issue;
         AutomationProperties.SetName(SettingsButton, issue == null ? "Settings" : "Settings, " + issue);
 
-        var packReport = shell.Audit.ForPack(library.Active.Id);
-        PackEffectsButton.Visibility = packReport.Missing.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        PackEffectsButton.Content = packReport.Missing.Length == 1 ? "1 missing effect" : $"{packReport.Missing.Length} missing effects";
-        PackEffectsButton.ToolTip = ready ? "Install the missing files from the ReShade catalog" : packReport.Summary;
-
-        LiveButton.IsEnabled = PreviewButton.IsEnabled = ready && Selected != null;
-        var pinned = Selected != null && IsStartup(Selected, shell.Integration?.StartupPath);
-        StartupButton.Content = pinned ? "Used at game launch" : "Use at game launch";
-        StartupButton.Foreground = Brush(pinned ? "AccentText" : "Muted");
-        StartupButton.IsEnabled = !pinned && ready && Selected != null;
-        StartupButton.ToolTip = pinned ? "Change it in Settings, Installation" : "Start Dead by Daylight with this preset";
-
-        SetupNotice.Visibility = ready ? Visibility.Collapsed : Visibility.Visible;
-        if (!ready)
-            SetupNotice.Show(Severity.Info, game == null ? "Locate Dead by Daylight to use your presets" : "Set up ReShade to apply and preview presets",
-                game == null ? "Choose the game folder from your Steam or Epic library." : ReShadeCompatibility.Describe(game.State));
-
-        LinkNotice.Visibility = Visibility.Collapsed;
-        if (Selected is not { } preset)
-            return;
-        if (coverage?.Unlinked.Contains(preset) == true)
-            LinkNotice.Show(Severity.Warning, "Which map is this preset for?", coverage.Suggest(preset) is { } guess ? $"Its name is close to {guess.Name}." : "");
-        var report = shell.Audit.For(preset);
-        var missing = report.Missing.Length;
-        var attention = missing > 0 || report.Unqualified.Length > 0 || report.Unreadable.Length > 0;
-        EffectsNotice.Visibility = attention && report.Checked ? Visibility.Visible : Visibility.Collapsed;
-        EffectsReady.Visibility = !attention && report.Checked && report.Required.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        EffectsReadyText.Text = report.Required.Length == 1 ? "Its effect file is installed" : $"All {report.Required.Length} effect files are installed";
-        if (!attention) return;
-        if (missing > 0)
-            EffectsNotice.Show(Severity.Warning, missing == 1 ? "1 effect file is missing" : $"{missing} effect files are missing",
-                string.Join(", ", report.Missing) + ". The preset still runs without them.");
-        else
-            EffectsNotice.Show(Severity.Info, report.Unreadable.Length > 0 ? "Some effect files could not be read" : "Some techniques are matched by name",
-                report.Summary);
-        PresetEffectsButton.Content = missing > 0 && ready ? "Install" : "Details";
-        PresetEffectsButton.ToolTip = missing > 0 && ready ? "Install the missing files from the ReShade catalog" : "Review the effect files";
+        var missing = shell.Audit.ForPack(library.Active.Id).Missing.Length;
+        var label = missing == 1 ? "1 missing effect" : $"{missing} missing effects";
+        PackEffectsButton.Visibility = missing > 0 ? Visibility.Visible : Visibility.Collapsed;
+        PackEffectsButton.Content = missing.ToString(CultureInfo.InvariantCulture);
+        PackEffectsButton.ToolTip = ready ? label + ". Install them from the ReShade catalog." : label;
+        AutomationProperties.SetName(PackEffectsButton, label);
+        if (IsVisible) ShowSelection();
     }
 
-    private Brush Brush(string key) => (Brush)FindResource(key);
-
-    private void RealmChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (SceneMap is not { } realm || shell == null)
-            return;
-        photo = 0;
-        ShowPhoto();
-        shell.Settings.Change(s => s with { Realm = realm.Name });
-    }
-
-    private void ShowPhoto()
-    {
-        if (!IsVisible || SceneMap is not { } map || map.Images.Length == 0)
-            return;
-        photo = (photo + map.Images.Length) % map.Images.Length;
-        Scene.Background = new ImageBrush(MapThumbnail.Load(map.Images[photo], MapThumbnail.SceneWidth)) { Stretch = Stretch.UniformToFill };
-        PhotoCount.Text = $"{photo + 1} / {map.Images.Length}";
-    }
-    private void StageSized(object sender, SizeChangedEventArgs e)
-    {
-        if (e.WidthChanged && e.NewSize.Width > 0)
-            Stage.Height = Math.Clamp(Math.Round(e.NewSize.Width * 9 / 16), 160, 480);
-    }
-    private void PreviousPhoto(object sender, RoutedEventArgs e)
-    {
-        photo--;
-        ShowPhoto();
-    }
-    private void NextPhoto(object sender, RoutedEventArgs e)
-    {
-        photo++;
-        ShowPhoto();
-    }
-    private void PreviewClick(object sender, RoutedEventArgs e)
-    {
-        if (Selected != null && SceneMap != null)
-            shell.OpenPreview(Selected, SceneMap);
-    }
-    private async void ApplyClick(object sender, RoutedEventArgs e)
-    {
-        if (Selected == null) return;
-        try { await shell.SwitchPresetAsync(Selected, 0, System.Windows.Input.ModifierKeys.None); }
-        catch (Exception ex) { shell.Report(ex.Message); }
-    }
-    private async void StartupClick(object sender, RoutedEventArgs e)
-    {
-        if (Selected != null) await shell.SetStartupDefaultAsync(Selected);
-    }
-    private void MapsClick(object sender, RoutedEventArgs e) => shell.OpenMaps();
-    private void LinkPreset(object sender, RoutedEventArgs e) => shell.OpenMaps(Selected);
-    private void StandalonePreset(object sender, RoutedEventArgs e)
-    {
-        if (Selected is not { } preset) return;
-        shell.Guard(() => { library.SetStandalone(preset.RelativePath); CatalogChanged(); });
-    }
     private void SettingsClick(object sender, RoutedEventArgs e) => shell.OpenSettings(SetupDot.Visibility == Visibility.Visible ? 1 : 0);
-    private void GameClick(object sender, RoutedEventArgs e) => shell.OpenSettings(1);
     private void DetectionClick(object sender, RoutedEventArgs e) => shell.OpenDetection();
     private async void RenameClick(object sender, RoutedEventArgs e)
     {
@@ -371,7 +410,7 @@ public partial class LibraryView : UserControl
         var name = await Dialog.AskAsync(shell, "Rename pack", "Pack name", pack.Name);
         if (name == null)
             return;
-        shell.Guard(() => { library.Rename(pack.Id, name); RefreshPacks(); });
+        shell.Guard(() => { library.Rename(pack.Id, name); Updated(); });
     }
 
     private async void ImportClick(object sender, RoutedEventArgs e)
@@ -387,9 +426,45 @@ public partial class LibraryView : UserControl
             await shell.CheckGameAsync();
             Show(Severity.Success, $"Imported {Count(library.Presets(pack).Length)} into {pack.Name}", "The original files and folders are kept.");
             if (coverage is { Attention: > 0 } && library.Active.Id == pack.Id && await ImportSummary.ReviewAsync(shell, pack, coverage))
-                shell.OpenMaps();
+                ShowView(coverage.Uncovered.Length == 0);
         }
         catch (Exception ex) { shell.Report(ex.Message); }
         finally { ImportButton.IsEnabled = true; }
+    }
+
+    // The tour explains the board on its first map, then returns the view and the tile the user had.
+    internal void EnterTour() => Display(false, coverage?.Maps.FirstOrDefault()?.Name);
+    internal void LeaveTour() => Display(shell.Settings.Current.PresetsView, null);
+
+    // The part of the page a tour step points at with the area it leaves lit, or nothing when the page does not show that part.
+    internal (FrameworkElement Lit, FrameworkElement Part)? TourTarget(TourStop stop) => stop switch
+    {
+        TourStop.Selector => Whole(SelectorNav),
+        TourStop.Detection => Whole(DetectionNav),
+        TourStop.Packs => Whole(PacksArea),
+        TourStop.TileName => TilePart(Tiles.Items.OfType<Tile>().FirstOrDefault(), tile => tile.NamePart),
+        TourStop.TilePreset => TilePart(Tiles.Items.OfType<Tile>().FirstOrDefault(), tile => tile.CaptionPart),
+        TourStop.DefaultTile => TilePart(Tiles.Items.OfType<Tile>().FirstOrDefault(t => t.Dimmed), tile => tile),
+        TourStop.PresetChoice => Whole(MapDetails.PresetChoice),
+        TourStop.Preview => Whole(MapDetails.PreviewAction),
+        TourStop.Views => Whole(ViewSwitch),
+        _ => Whole(SettingsButton)
+    };
+
+    private static (FrameworkElement, FrameworkElement)? Whole(FrameworkElement element) => element.IsVisible ? (element, element) : null;
+
+    private (FrameworkElement, FrameworkElement)? TilePart(Tile? tile, Func<MapTile, FrameworkElement?> part) =>
+        tile != null && Tiles.ItemContainerGenerator.ContainerFromItem(tile) is ListBoxItem item && Descendant<MapTile>(item) is { } face && part(face) is { IsVisible: true } target
+            ? (item, target) : null;
+
+    private static T? Descendant<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match) return match;
+            if (Descendant<T>(child) is { } deeper) return deeper;
+        }
+        return null;
     }
 }
