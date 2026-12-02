@@ -364,6 +364,7 @@ public partial class LibraryView : UserControl
     }
     private void SettingsClick(object sender, RoutedEventArgs e) => shell.OpenSettings(SetupDot.Visibility == Visibility.Visible ? 1 : 0);
     private void GameClick(object sender, RoutedEventArgs e) => shell.OpenSettings(1);
+    private void DetectionClick(object sender, RoutedEventArgs e) => shell.OpenDetection();
     private async void RenameClick(object sender, RoutedEventArgs e)
     {
         var pack = library.Active;

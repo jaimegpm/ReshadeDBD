@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private readonly TrayIcon tray;
     private readonly WindowPreferences preferences;
     private readonly PreviewController viewer;
+    private readonly DetectionSettingsView detectionOptions = new();
     private readonly DispatcherTimer updateTimer = new(DispatcherPriority.Background) { Interval = ReleaseUpdates.Interval };
     private bool exiting;
     private bool offering;
@@ -69,7 +70,7 @@ public partial class MainWindow : Window
         {
             var source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
             raw = new RawShortcuts(source);
-            Detector = new MapDetection(raw, Dispatcher, ApplyDetectedAsync, SettingsPage.RefreshDetection);
+            Detector = new MapDetection(raw, Dispatcher, ApplyDetectedAsync, () => detectionOptions.ShowOptions(this));
             shortcuts[ShortcutKind.Selector] = new GlobalShortcut(source, raw, 0x52D, () => OpenSelector(false, Settings.Current.Selector.Shortcut.Modifiers));
             shortcuts[ShortcutKind.Default] = new GlobalShortcut(source, raw, 0x560, ApplyDefault);
             RestoreShortcuts();
@@ -203,6 +204,7 @@ public partial class MainWindow : Window
         finally { auditGate.Release(); }
         LibraryPage.RefreshStatus();
         SettingsPage.Refresh();
+        detectionOptions.ShowOptions(this);
     }
 
     public void ReviewEffects(bool pack)
@@ -399,6 +401,13 @@ public partial class MainWindow : Window
             await viewer.OpenAsync(Game, Library.Active, preset, realm, () => !exiting && IsVisible);
         }
         catch (Exception ex) { if (!exiting) Report(ex.Message); }
+    }
+
+    // Map detection is set up in a card over the page, which keeps following the detector.
+    public async void OpenDetection()
+    {
+        detectionOptions.ShowOptions(this);
+        await Modal.ShowAsync(new("Map detection", detectionOptions) { Eyebrow = "BETA", Width = 640 });
     }
 
     public void OpenSettings(int section = 0)

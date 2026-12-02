@@ -72,5 +72,9 @@ public partial class DetectionSettingsView : UserControl
     }
 
     private void Test(object sender, RoutedEventArgs e) => shell?.Detector?.ToggleTest();
-    private void Connect(object sender, RoutedEventArgs e) => shell?.OpenSettings(2);
+    private void Connect(object sender, RoutedEventArgs e)
+    {
+        shell?.Modal.Cancel();
+        shell?.OpenSettings(2);
+    }
 }

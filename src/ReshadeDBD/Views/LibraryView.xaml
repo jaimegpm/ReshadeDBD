@@ -14,6 +14,14 @@
         <StackPanel DockPanel.Dock="Top">
           <Button Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconLibrary}" ui:Ui.IsCurrent="True" Content="Library" Focusable="False"/>
           <Button x:Name="SelectorNav" Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconSearch}" Content="Quick selector" Click="SelectorClick" Margin="0,2,0,0"/>
+          <Button x:Name="DetectionNav" Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconMap}" Click="DetectionClick" Margin="0,2,0,0" AutomationProperties.Name="Map detection, beta">
+            <DockPanel>
+              <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Margin="8,0,0,0">
+                <TextBlock Text="Beta" VerticalAlignment="Center"/>
+              </Border>
+              <TextBlock Text="Map detection" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+          </Button>
           <DockPanel Margin="12,24,0,6">
             <Button x:Name="ImportButton" DockPanel.Dock="Right" Style="{StaticResource QuietSquare}" Width="28" Height="28" MinHeight="28" ui:Ui.Icon="{StaticResource IconPlus}" Click="ImportClick" ToolTip="Import a folder as a new pack" AutomationProperties.Name="Import a folder as a new pack"/>
             <TextBlock Text="PACKS" Style="{StaticResource Label}" VerticalAlignment="Center"/>

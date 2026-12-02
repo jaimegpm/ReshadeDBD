@@ -10,7 +10,8 @@ using ReshadeDBD.Controls;
 
 namespace ReshadeDBD.Views;
 
-public sealed record ModalCard(string Title, UIElement Content, string Action, string Dismiss = "Cancel")
+// A card asks with an action and a way out, or without an action shows a panel that only closes.
+public sealed record ModalCard(string Title, UIElement Content, string? Action = null, string Dismiss = "Cancel")
 {
     public string? Eyebrow { get; init; }
     public Geometry? Icon { get; init; }
@@ -52,7 +53,9 @@ public partial class ModalLayer : UserControl
             Dismiss.Content = request.Dismiss;
             Accept.Content = request.Action;
             Ui.SetIcon(Accept, request.Icon);
-            Card.Width = request.Width;
+            Actions.Visibility = request.Action == null ? Visibility.Collapsed : Visibility.Visible;
+            Shut.Visibility = request.Action == null ? Visibility.Visible : Visibility.Collapsed;
+            Card.MaxWidth = request.Width;
             AutomationProperties.SetName(Card, request.Title);
             if (Backdrop != null) Backdrop.Effect = (Effect)FindResource("BackdropBlur");
             Visibility = Visibility.Visible;
@@ -75,22 +78,22 @@ public partial class ModalLayer : UserControl
     private void TakeFocus()
     {
         if (!IsVisible || card == null || IsKeyboardFocusWithin) return;
-        var target = card.Focus ?? (card.Unprompted ? Dismiss : Accept);
+        var target = card.Focus ?? (card.Action == null ? Shut : card.Unprompted ? Dismiss : Accept);
         target.Focus();
         if (target is TextBox field) field.SelectAll();
     }
 
+    // Keys arrive after the card's own controls pass on them, so a focused button or a shortcut being recorded keeps Escape and Enter.
     private void KeyPressed(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape) Close(false);
-        else if (e.Key != Key.Enter) return;
-        else if (Dismiss.IsKeyboardFocused) Close(false);
-        else if (Accept.IsKeyboardFocused || card?.Unprompted == false) Close(true);
+        else if (e.Key == Key.Enter && card is { Action: not null, Unprompted: false }) Close(true);
         else return;
         e.Handled = true;
     }
 
     private void AcceptClick(object sender, RoutedEventArgs e) => Close(true);
     private void DismissClick(object sender, RoutedEventArgs e) => Close(false);
+    internal void Cancel() => Close(false);
     private void Close(bool accepted) => answer?.TrySetResult(accepted);
 }

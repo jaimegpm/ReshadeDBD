@@ -279,7 +279,7 @@
     </Style.Triggers>
   </Style>
 
-  <!-- Text fields with an optional leading icon and placeholder. -->
+  <!-- Text fields with an optional leading icon and placeholder. The text view applies Padding itself, so the template spaces its content with a token. -->
   <Style TargetType="TextBox">
     <Setter Property="Foreground" Value="{StaticResource Ink}"/>
     <Setter Property="Background" Value="{StaticResource Ground}"/>
@@ -288,7 +288,7 @@
     <Setter Property="CaretBrush" Value="{StaticResource Ink}"/>
     <Setter Property="SelectionBrush" Value="{StaticResource Accent}"/>
     <Setter Property="SelectionOpacity" Value=".45"/>
-    <Setter Property="Padding" Value="12,0"/>
+    <Setter Property="Padding" Value="0"/>
     <Setter Property="MinHeight" Value="{StaticResource ControlHeight}"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -296,7 +296,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="TextBox">
           <Border x:Name="Surface" CornerRadius="{StaticResource Radius}" BorderThickness="{TemplateBinding BorderThickness}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" SnapsToDevicePixels="True">
-            <DockPanel Margin="{TemplateBinding Padding}">
+            <DockPanel Margin="{StaticResource FieldPadding}">
               <ui:Icon x:Name="Lead" DockPanel.Dock="Left" Data="{TemplateBinding ui:Ui.Icon}" Foreground="{StaticResource Subtle}" Margin="0,0,10,0" VerticalAlignment="Center"/>
               <Grid VerticalAlignment="Center">
                 <TextBlock x:Name="Hint" Text="{TemplateBinding ui:Ui.Placeholder}" Foreground="{StaticResource Subtle}" IsHitTestVisible="False" Visibility="Collapsed" TextTrimming="CharacterEllipsis" Margin="2,0,0,0"/>
@@ -715,6 +715,19 @@
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusOverlay}"/>
     <Setter Property="Padding" Value="24,22"/>
+  </Style>
+  <!-- A tinted label that marks a feature, such as one still in beta. -->
+  <Style x:Key="Tag" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource AccentTint}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource AccentLine}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}"/>
+    <Setter Property="Padding" Value="7,0"/>
+    <Setter Property="Height" Value="20"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="TextElement.Foreground" Value="{StaticResource AccentText}"/>
+    <Setter Property="TextElement.FontSize" Value="{StaticResource LabelSize}"/>
+    <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
   </Style>
   <Style x:Key="KeyCap" TargetType="Border">
     <Setter Property="Background" Value="{StaticResource Raised}"/>

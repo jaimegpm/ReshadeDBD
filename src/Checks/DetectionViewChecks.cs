@@ -22,9 +22,7 @@ internal static class DetectionViewChecks
                 app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/ReshadeDBD;component/Theme/Premium.xaml", UriKind.Relative) });
                 var store = new SettingsStore(temp.FullName);
                 var shell = new MainWindow(store, new PresetLibrary(store, Path.Combine(AppContext.BaseDirectory, "Assets")));
-                var page = new SettingsView();
-                page.Open(shell, 3);
-                var view = page.DetectionSettings;
+                var view = new DetectionSettingsView();
                 view.ShowOptions(shell);
                 void Require(bool ok, string error) { if (!ok) throw new InvalidOperationException(error); }
                 Require(!view.Options.IsEnabled && !view.KeyRow.IsEnabled && !view.TestButton.IsEnabled, "A new installation must leave detection off.");
@@ -42,7 +40,7 @@ internal static class DetectionViewChecks
                 view.ShowOptions(shell);
                 if (screenshot != null)
                 {
-                    var surface = new System.Windows.Controls.Border { Child = page, Background = (Brush)app.FindResource("Ground") };
+                    var surface = new System.Windows.Controls.Border { Child = view, Background = (Brush)app.FindResource("Ground") };
                     System.Windows.Documents.TextElement.SetForeground(surface, (Brush)app.FindResource("Ink"));
                     surface.Measure(new Size(1080, 682));
                     surface.Arrange(new Rect(0, 0, 1080, 682));

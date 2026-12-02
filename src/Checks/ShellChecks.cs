@@ -52,6 +52,15 @@ internal static class ShellChecks
                     "A waiting release must turn the update entry green and name its version.");
                 Capture(shell, screenshots, "library");
 
+                Press(shell.LibraryPage.DetectionNav);
+                Wait(() => modal.IsOpen);
+                Require(modal.Heading.Text == "Map detection" && modal.Shut.IsVisible && !modal.Actions.IsVisible && modal.Body.Content is DetectionSettingsView && !shell.SettingsPage.IsVisible,
+                    "Map detection must open as a card over the library that only closes.");
+                Capture(shell, screenshots, "map-detection");
+                Press(modal.Shut);
+                Wait(() => !modal.IsOpen);
+                Console.WriteLine("PASS  map detection opens from the sidebar as a card over the library");
+
                 var bar = shell.Frame.Children.OfType<AppTitleBar>().Single();
                 var handle = new WindowInteropHelper(shell).Handle;
                 nint Hit(FrameworkElement part)
