@@ -18,7 +18,7 @@ internal static class UpdateChecks
         check(manager.Checks == 1 && updates.State.IsBusy && manager.Downloads == 0, "overlapping release checks share one request and never start a download");
         manager.Wait.SetResult();
         await first;
-        check(updates.State.HasDownload && updates.State.Action == "Download ReshadeDBD 1.2.0", "a newer release exposes a named download action");
+        check(updates.State.HasDownload && updates.Label == "Update to 1.2.0", "a newer release names itself on the update entry");
 
         manager.Offline = true;
         await updates.CheckAsync();
@@ -28,7 +28,7 @@ internal static class UpdateChecks
 
         manager.Offline = false;
         await updates.DownloadAsync();
-        check(updates.State.Phase == UpdatePhase.Ready && updates.State.Action == "Install ReshadeDBD 1.2.0", "a verified download waits for the install decision");
+        check(updates.State.Phase == UpdatePhase.Ready && updates.Label == "Install 1.2.0", "a verified download waits for the install decision");
         using var reopened = new ReleaseUpdates(manager);
         manager.Offline = true;
         await reopened.CheckAsync();
@@ -41,16 +41,16 @@ internal static class UpdateChecks
         manager.Pending = null;
         manager.Next = null;
         await reopened.CheckAsync();
-        check(!reopened.State.HasDownload && reopened.State.Action == "Check for updates", "a current installation returns to the manual check action");
+        check(!reopened.State.HasDownload && reopened.Label == "Check for updates", "a current installation returns to the manual check action");
         var before = manager.Checks;
         var feedback = reopened.CheckManuallyAsync();
         await reopened.CheckManuallyAsync();
         await reopened.CheckAsync();
-        check(manager.Checks == before + 1 && !reopened.CanInvoke && reopened.ManualFeedback == "Up to date",
-            "a manual check gives compact feedback and suppresses repeat requests across both buttons");
+        check(manager.Checks == before + 1 && !reopened.CanInvoke && reopened.Label == "No updates available",
+            "a manual check answers on the update entry and suppresses repeat requests");
         await feedback;
-        check(ReleaseUpdates.ManualFeedbackDuration == TimeSpan.FromSeconds(3) && reopened.CanInvoke && reopened.ManualFeedback == null,
-            "the manual action and its original hover text return after three seconds");
+        check(ReleaseUpdates.ManualFeedbackDuration == TimeSpan.FromSeconds(3) && reopened.CanInvoke && reopened.Label == "Check for updates",
+            "the update entry returns to the manual action after three seconds");
         manager.Next = new(next, false);
         await reopened.CheckManuallyAsync();
         check(reopened.CanInvoke && reopened.State.Phase == UpdatePhase.Available && reopened.ManualFeedback == null,

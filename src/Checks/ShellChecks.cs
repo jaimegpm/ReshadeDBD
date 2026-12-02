@@ -47,8 +47,10 @@ internal static class ShellChecks
                 Capture(shell, screenshots, "update-available");
                 Press(modal.Dismiss);
                 Wait(() => !modal.IsOpen);
-                Require(modal.Visibility == Visibility.Collapsed && shell.Viewport.Effect == null && feed.Downloads == 0, "Later must restore the page and leave the release for the title bar.");
-                Capture(shell, screenshots, "title-bar");
+                Require(modal.Visibility == Visibility.Collapsed && shell.Viewport.Effect == null && feed.Downloads == 0, "Later must restore the page and leave the release for the update entry.");
+                Require(shell.Updates.Label == "Update to 1.2.0" && shell.LibraryPage.UpdateEntry.IsEnabled && shell.LibraryPage.UpdateEntry.Background == shell.FindResource("SuccessTint"),
+                    "A waiting release must turn the update entry green and name its version.");
+                Capture(shell, screenshots, "library");
 
                 var bar = shell.Frame.Children.OfType<AppTitleBar>().Single();
                 var handle = new WindowInteropHelper(shell).Handle;
@@ -62,8 +64,8 @@ internal static class ShellChecks
                     SendMessage(handle, NcLeftDown, code, 0);
                     SendMessage(handle, NcLeftUp, code, 0);
                 }
-                Require(Hit(bar.Minimize) == Minimize && Hit(bar.Maximize) == Maximize && Hit(bar.Close) == Close && Hit(bar.AppUpdates) == 1,
-                    "Windows must see the drawn caption buttons as its own and the update button as content.");
+                Require(Hit(bar.Minimize) == Minimize && Hit(bar.Maximize) == Maximize && Hit(bar.Close) == Close,
+                    "Windows must see the drawn caption buttons as its own.");
                 Click(Maximize);
                 Wait(() => shell.WindowState == WindowState.Maximized);
                 Require(Hit(bar.Close) == Close, "The caption buttons must stay reachable in a maximized window.");
@@ -78,7 +80,7 @@ internal static class ShellChecks
                 _ = shell.HandleUpdateAsync();
                 Wait(() => modal.IsOpen);
                 Require(feed.Downloads == 1 && modal.Eyebrow.Text == "READY TO INSTALL" && shell.Updates.State.Phase == UpdatePhase.Ready,
-                    "The title bar action must download the release and then ask before installing.");
+                    "The update entry must download the release and then ask before installing.");
                 Capture(shell, screenshots, "ready-to-install");
                 Press(modal.Dismiss);
                 Wait(() => !modal.IsOpen);

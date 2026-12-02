@@ -258,12 +258,14 @@ public partial class LibraryView : UserControl
     {
         var game = shell.Game;
         var ready = game?.Configured == true;
-        (StatusDot.Fill, StatusTitle.Text, StatusDetail.Text) = shell.DetectionError is { } error
-            ? (Brush("Danger"), "Installation check failed", error)
-            : game == null ? (Brush("Danger"), "Game not found", "Choose the installation folder")
-            : !ready ? (Brush("Warning"), game.State == ReShadeState.Outdated ? "Update ReShade" : "Set up ReShade", game.Store)
-            : (Brush("Success"), "Dead by Daylight", $"{game.Store}  ·  ReShade {game.Version}");
-        InstallationButton.ToolTip = game == null ? "Open the installation settings" : ReShadeCompatibility.Describe(game.State);
+        // The settings entry carries a dot only while the installation needs attention.
+        var issue = shell.DetectionError is { } error ? "The installation check failed. " + error
+            : game == null ? "Dead by Daylight was not found. Choose its folder under Installation."
+            : ready ? null : ReShadeCompatibility.Describe(game.State);
+        SetupDot.Visibility = issue == null ? Visibility.Collapsed : Visibility.Visible;
+        SetupDot.Fill = Brush(game == null || shell.DetectionError != null ? "Danger" : "Warning");
+        SettingsButton.ToolTip = issue;
+        AutomationProperties.SetName(SettingsButton, issue == null ? "Settings" : "Settings, " + issue);
 
         var packReport = shell.Audit.ForPack(library.Active.Id);
         PackEffectsButton.Visibility = packReport.Missing.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -360,7 +362,7 @@ public partial class LibraryView : UserControl
         if (Selected is not { } preset) return;
         shell.Guard(() => { library.SetStandalone(preset.RelativePath); CatalogChanged(); });
     }
-    private void SettingsClick(object sender, RoutedEventArgs e) => shell.OpenSettings();
+    private void SettingsClick(object sender, RoutedEventArgs e) => shell.OpenSettings(SetupDot.Visibility == Visibility.Visible ? 1 : 0);
     private void GameClick(object sender, RoutedEventArgs e) => shell.OpenSettings(1);
     private async void RenameClick(object sender, RoutedEventArgs e)
     {

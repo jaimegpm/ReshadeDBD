@@ -8,27 +8,27 @@
       <ColumnDefinition/>
     </Grid.ColumnDefinitions>
 
-    <!-- Sidebar: navigation, packs and the installation status. -->
+    <!-- Sidebar: navigation and packs, with updates and settings at its foot. -->
     <Border Background="{StaticResource Chrome}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
       <DockPanel Margin="12,14,12,12">
         <StackPanel DockPanel.Dock="Top">
           <Button Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconLibrary}" ui:Ui.IsCurrent="True" Content="Library" Focusable="False"/>
           <Button x:Name="SelectorNav" Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconSearch}" Content="Quick selector" Click="SelectorClick" Margin="0,2,0,0"/>
-          <Button x:Name="SettingsButton" Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconSettings}" Content="Settings" Click="SettingsClick" Margin="0,2,0,0"/>
           <DockPanel Margin="12,24,0,6">
             <Button x:Name="ImportButton" DockPanel.Dock="Right" Style="{StaticResource QuietSquare}" Width="28" Height="28" MinHeight="28" ui:Ui.Icon="{StaticResource IconPlus}" Click="ImportClick" ToolTip="Import a folder as a new pack" AutomationProperties.Name="Import a folder as a new pack"/>
             <TextBlock Text="PACKS" Style="{StaticResource Label}" VerticalAlignment="Center"/>
           </DockPanel>
         </StackPanel>
-        <Button x:Name="InstallationButton" DockPanel.Dock="Bottom" HorizontalContentAlignment="Stretch" Padding="12,9" Margin="0,10,0,0" Click="GameClick">
-          <DockPanel>
-            <Ellipse x:Name="StatusDot" Width="8" Height="8" Margin="0,0,11,0" VerticalAlignment="Center" Fill="{StaticResource Subtle}"/>
-            <StackPanel>
-              <TextBlock x:Name="StatusTitle" FontSize="{StaticResource CaptionSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-              <TextBlock x:Name="StatusDetail" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Subtle}" TextTrimming="CharacterEllipsis"/>
-            </StackPanel>
-          </DockPanel>
-        </Button>
+        <StackPanel DockPanel.Dock="Bottom">
+          <Border Height="1" Background="{StaticResource Line}" Margin="0,10"/>
+          <views:UpdateButton x:Name="UpdateEntry"/>
+          <Button x:Name="SettingsButton" Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconSettings}" Click="SettingsClick" Margin="0,2,0,0">
+            <DockPanel>
+              <Ellipse x:Name="SetupDot" DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+              <TextBlock Text="Settings"/>
+            </DockPanel>
+          </Button>
+        </StackPanel>
         <ListBox x:Name="PackList" SelectionChanged="PackChanged" AutomationProperties.Name="Active preset pack">
           <ListBox.ItemTemplate>
             <DataTemplate>

@@ -4,13 +4,16 @@
         xmlns:ui="clr-namespace:ReshadeDBD.Controls"
         xmlns:views="clr-namespace:ReshadeDBD.Views"
         DataContext="{Binding Updates, RelativeSource={RelativeSource AncestorType=views:MainWindow}}"
-        ToolTip="{Binding State.Action}" ToolTipService.ShowOnDisabled="True"
+        ToolTip="{Binding State.Description}" ToolTipService.ShowOnDisabled="True"
         IsEnabled="{Binding CanInvoke}"
-        AutomationProperties.Name="{Binding State.Action}" Click="UpdateClick" IsVisibleChanged="VisibilityChanged">
+        AutomationProperties.Name="{Binding Label}" AutomationProperties.LiveSetting="Polite" Click="UpdateClick">
+  <!-- A menu entry that names the next update step and turns green while a release waits. -->
   <Button.Style>
-    <Style TargetType="Button" BasedOn="{StaticResource TitleAction}">
+    <Style TargetType="Button" BasedOn="{StaticResource Nav}">
+      <Setter Property="ui:Ui.Icon" Value="{StaticResource IconRefresh}"/>
       <Style.Triggers>
-        <DataTrigger Binding="{Binding State.HasDownload}" Value="True">
+        <DataTrigger Binding="{Binding State.HasRelease}" Value="True">
+          <Setter Property="ui:Ui.Icon" Value="{StaticResource IconDownload}"/>
           <Setter Property="Background" Value="{StaticResource SuccessTint}"/>
           <Setter Property="BorderBrush" Value="{StaticResource SuccessLine}"/>
           <Setter Property="Foreground" Value="{StaticResource SuccessText}"/>
@@ -18,29 +21,17 @@
       </Style.Triggers>
     </Style>
   </Button.Style>
-  <Grid Width="22" Height="22" DataContext="{Binding State}">
-    <ui:Icon x:Name="Glyph" DataContextChanged="StateChanged" HorizontalAlignment="Center" VerticalAlignment="Center">
-      <ui:Icon.Style>
-        <Style TargetType="ui:Icon">
-          <Setter Property="Data" Value="{StaticResource IconRefresh}"/>
-          <Style.Triggers>
-            <DataTrigger Binding="{Binding HasDownload}" Value="True">
-              <Setter Property="Data" Value="{StaticResource IconDownload}"/>
-            </DataTrigger>
-          </Style.Triggers>
-        </Style>
-      </ui:Icon.Style>
-      <ui:Icon.RenderTransform><TranslateTransform/></ui:Icon.RenderTransform>
-    </ui:Icon>
-    <ProgressBar Value="{Binding Percent}" Height="2" VerticalAlignment="Bottom" Background="{StaticResource ControlLine}" Foreground="{StaticResource SuccessText}" BorderThickness="0">
+  <StackPanel>
+    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+    <ProgressBar Value="{Binding State.Percent}" Height="2" Margin="0,3,0,0" Background="{StaticResource ControlLine}" Foreground="{StaticResource SuccessText}" BorderThickness="0">
       <ProgressBar.Style>
         <Style TargetType="ProgressBar">
           <Setter Property="Visibility" Value="Collapsed"/>
           <Style.Triggers>
-            <DataTrigger Binding="{Binding Phase}" Value="Downloading"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+            <DataTrigger Binding="{Binding State.Phase}" Value="Downloading"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
           </Style.Triggers>
         </Style>
       </ProgressBar.Style>
     </ProgressBar>
-  </Grid>
+  </StackPanel>
 </Button>

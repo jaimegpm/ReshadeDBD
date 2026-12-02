@@ -2,7 +2,6 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="clr-namespace:ReshadeDBD.Controls"
-             xmlns:views="clr-namespace:ReshadeDBD.Views"
              Height="{StaticResource TitleBarHeight}" Background="{StaticResource Chrome}" Focusable="False"
              Loaded="Attach" SizeChanged="FitCaption">
   <DockPanel>
@@ -25,11 +24,6 @@
       <ui:CaptionButton x:Name="Close" HitCode="20" Glyph="{StaticResource CaptionClose}" HotBrush="{StaticResource CloseHover}" DownBrush="{StaticResource ClosePressed}"
                         AutomationProperties.Name="Close" Click="CloseClick"/>
     </StackPanel>
-    <views:UpdateButton x:Name="AppUpdates" DockPanel.Dock="Right" Margin="{StaticResource TitleActionGap}"
-                        FocusVisualStyle="{StaticResource FocusInset}" WindowChrome.IsHitTestVisibleInChrome="True"/>
-    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource Secondary}"
-               Text="{Binding Updates.ManualFeedback, RelativeSource={RelativeSource AncestorType=views:MainWindow}}"
-               AutomationProperties.LiveSetting="Polite" TextWrapping="NoWrap" IsHitTestVisible="False"/>
     <Button DockPanel.Dock="Left" Style="{StaticResource TitleAction}" Margin="{StaticResource TitleActionGap}" Focusable="False"
             WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="System menu" Click="OpenSystemMenu">
       <Image Width="{StaticResource TitleMarkSize}" Height="{StaticResource TitleMarkSize}" Source="/ReshadeDBD;component/Theme/Brand/Mark.png" RenderOptions.BitmapScalingMode="HighQuality"/>

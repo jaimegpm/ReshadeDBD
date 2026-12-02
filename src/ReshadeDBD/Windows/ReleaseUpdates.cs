@@ -10,11 +10,14 @@ public sealed record UpdateState(UpdatePhase Phase, string Description, string? 
 {
     public bool IsBusy => Phase is UpdatePhase.Checking or UpdatePhase.Downloading;
     public bool HasDownload => Phase is UpdatePhase.Available or UpdatePhase.Ready;
-    public string Action => Phase switch
+    public bool HasRelease => Version != null;
+    // The short text of the update entry, which names the next step.
+    public string Label => Phase switch
     {
-        UpdatePhase.Available => $"Download ReshadeDBD {Version}",
-        UpdatePhase.Ready => $"Install ReshadeDBD {Version}",
-        UpdatePhase.Checking or UpdatePhase.Downloading => Description,
+        UpdatePhase.Checking => "Checking...",
+        UpdatePhase.Available => $"Update to {Version}",
+        UpdatePhase.Downloading => $"Downloading {Percent}%",
+        UpdatePhase.Ready => $"Install {Version}",
         _ => "Check for updates"
     };
 }
@@ -30,6 +33,7 @@ public sealed class ReleaseUpdates : INotifyPropertyChanged, IDisposable
     private bool closed;
     public UpdateState State { get; private set; } = new(UpdatePhase.Idle, "Checks at startup and every 30 minutes.");
     public string? ManualFeedback { get; private set; }
+    public string Label => ManualFeedback ?? State.Label;
     public bool CanInvoke => !State.IsBusy && (ManualFeedback == null || State.HasDownload);
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -57,7 +61,7 @@ public sealed class ReleaseUpdates : INotifyPropertyChanged, IDisposable
             if (downloaded != null && (candidate == null || downloaded.Version >= candidate.TargetFullRelease.Version))
                 Ready(downloaded);
             else if (candidate == null)
-                Set(new(UpdatePhase.Idle, "Up to date"));
+                Set(new(UpdatePhase.Idle, "No updates available"));
             else
                 Available($"ReshadeDBD {candidate.TargetFullRelease.Version} is available.");
         }
@@ -66,7 +70,7 @@ public sealed class ReleaseUpdates : INotifyPropertyChanged, IDisposable
             if (downloaded != null && (candidate == null || downloaded.Version >= candidate.TargetFullRelease.Version))
                 Ready(downloaded);
             else if (candidate == null)
-                Set(new(UpdatePhase.Idle, "Could not check for updates."));
+                Set(new(UpdatePhase.Idle, "Update check failed"));
             else
                 Available("Could not refresh the release information. You can retry the download.");
         }
@@ -87,6 +91,7 @@ public sealed class ReleaseUpdates : INotifyPropertyChanged, IDisposable
     {
         ManualFeedback = message;
         PropertyChanged?.Invoke(this, new(nameof(ManualFeedback)));
+        PropertyChanged?.Invoke(this, new(nameof(Label)));
         PropertyChanged?.Invoke(this, new(nameof(CanInvoke)));
     }
 
@@ -109,7 +114,7 @@ public sealed class ReleaseUpdates : INotifyPropertyChanged, IDisposable
         catch (OperationCanceledException) when (closed) { }
         catch (Exception)
         {
-            Available("Download interrupted. Select the download button to try again.");
+            Available("Download interrupted. Select the update to try again.");
         }
     }
 
@@ -132,6 +137,7 @@ public sealed class ReleaseUpdates : INotifyPropertyChanged, IDisposable
         if (closed || State == state) return;
         State = state;
         PropertyChanged?.Invoke(this, new(nameof(State)));
+        PropertyChanged?.Invoke(this, new(nameof(Label)));
         PropertyChanged?.Invoke(this, new(nameof(CanInvoke)));
     }
 
