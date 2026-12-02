@@ -5,9 +5,9 @@
              Height="{StaticResource TitleBarHeight}" Focusable="False"
              Loaded="RefreshInset" SizeChanged="RefreshInset">
   <DockPanel>
-    <Border x:Name="CaptionButtons" DockPanel.Dock="Right" BorderBrush="{StaticResource Chrome}" IsHitTestVisible="False"/>
+    <Border x:Name="CaptionButtons" DockPanel.Dock="Right" IsHitTestVisible="False"/>
     <Border Background="{StaticResource Chrome}">
-      <DockPanel x:Name="TitleContent" VerticalAlignment="Top">
+      <DockPanel>
         <views:UpdateButton x:Name="AppUpdates" DockPanel.Dock="Right" Margin="4,0"
                             Width="{StaticResource TitleActionSize}" Height="Auto" MaxHeight="{StaticResource TitleActionSize}" MinHeight="0"
                             FocusVisualStyle="{StaticResource FocusInset}" WindowChrome.IsHitTestVisibleInChrome="True"/>
