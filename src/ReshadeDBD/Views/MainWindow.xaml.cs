@@ -92,7 +92,8 @@ public partial class MainWindow : Window
     public void StartHidden()
     {
         new WindowInteropHelper(this).EnsureHandle();
-        _ = StartAsync();
+        // The dispatcher runs the startup so everything it awaits returns to this thread.
+        Dispatcher.BeginInvoke(() => _ = StartAsync());
     }
 
     // Detection, cleanup and the update check run once, whether the window opens or the app starts in the tray.
@@ -103,7 +104,7 @@ public partial class MainWindow : Window
         updateTimer.Start();
         _ = Updates.CheckAsync();
         await Task.Run(() => PreviewSessions.CleanInactive(Settings.Root));
-        if (StartupRegistration.IsEnabled) Guard(() => StartupRegistration.Set(true));
+        Guard(StartupRegistration.Refresh);
         await CheckGameAsync();
     }
 
