@@ -105,8 +105,28 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
         var edits = new Dictionary<string, string>(pack.MapAssignments, StringComparer.OrdinalIgnoreCase);
         if (path == null) edits.Remove(map);
         else edits[map] = path;
+        Update(pack with { MapAssignments = edits, StandalonePresets = pack.StandalonePresets.Where(p => !SamePath(p, path)).ToArray() });
+    }
+
+    // Accepts the pack default on these maps, so they stop asking for a preset of their own.
+    public void KeepDefault(IEnumerable<string> maps)
+    {
+        var pack = Active;
+        var edits = new Dictionary<string, string>(pack.MapAssignments, StringComparer.OrdinalIgnoreCase);
+        foreach (var map in maps) edits[map] = "";
         Update(pack with { MapAssignments = edits });
     }
+
+    // Marks a preset that belongs to no map, such as a menu or general look.
+    public void SetStandalone(string path)
+    {
+        var pack = Active;
+        if (!Presets(pack).Any(p => p.RelativePath == path)) throw new InvalidDataException("Choose a preset from this pack.");
+        if (!pack.StandalonePresets.Any(p => SamePath(p, path)))
+            Update(pack with { StandalonePresets = [.. pack.StandalonePresets, path] });
+    }
+
+    private static bool SamePath(string left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
     public string? MapPhoto(Pack pack, string map)
     {

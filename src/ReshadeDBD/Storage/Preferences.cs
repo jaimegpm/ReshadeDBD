@@ -9,6 +9,7 @@ public sealed record Pack(string Id, string Name, bool Bundled, string? Selectio
     public string? DefaultPreset { get; init; }
     public string[] CustomMaps { get; init; } = [];
     public Dictionary<string, string> MapAssignments { get; init; } = [];
+    public string[] StandalonePresets { get; init; } = [];
     public Dictionary<string, string> MapPhotos { get; init; } = [];
     public override string ToString() => Name;
 }

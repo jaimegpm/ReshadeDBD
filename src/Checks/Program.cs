@@ -95,6 +95,7 @@ try
     await UpdateChecks.Run(temp.FullName, Check);
     await ReleaseSourceChecks.Run(temp.FullName, Check);
     PackUpgradeChecks.Run(temp.FullName, Check);
+    await CoverageChecks.Run(temp.FullName, Check);
     Console.WriteLine("All checks passed.");
 }
 finally { temp.Delete(true); }

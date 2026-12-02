@@ -33,7 +33,8 @@ public sealed class SelectorIndex
             if (Fallback == null) break;
             var fallback = false;
             Preset? chosen;
-            if (pack.MapAssignments.TryGetValue(map.Name, out var saved))
+            // A saved choice for a preset that is no longer in the pack counts as no choice.
+            if (pack.MapAssignments.TryGetValue(map.Name, out var saved) && (saved.Length == 0 || byPath.ContainsKey(saved)))
                 chosen = byPath.GetValueOrDefault(saved);
             else
             {
