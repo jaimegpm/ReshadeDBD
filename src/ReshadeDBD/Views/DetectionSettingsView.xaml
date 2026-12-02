@@ -1,0 +1,25 @@
+<UserControl x:Class="ReshadeDBD.Views.DetectionSettingsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:ReshadeDBD.Views" xmlns:ui="clr-namespace:ReshadeDBD.Controls">
+  <StackPanel>
+    <ui:SettingRow Icon="{StaticResource IconMap}" Header="Switch presets automatically" Description="Reads the map title in a small area of the screen while Dead by Daylight is in focus. Uses the active pack's map preset, or its default if the map has no assignment.">
+      <CheckBox x:Name="EnabledSwitch" Checked="OptionChanged" Unchecked="OptionChanged" AutomationProperties.Name="Automatic map detection"/>
+    </ui:SettingRow>
+    <StackPanel x:Name="Options">
+      <ui:SettingRow Header="Hold to detect" Icon="{StaticResource IconMouse}" Description="Only read the title while your shortcut is held. Release any modifiers to let ReShade switch.">
+        <CheckBox x:Name="HoldSwitch" Checked="OptionChanged" Unchecked="OptionChanged" AutomationProperties.Name="Hold to detect"/>
+      </ui:SettingRow>
+      <ui:SettingRow x:Name="KeyRow" Header="Detection shortcut">
+        <views:ShortcutRecorder x:Name="Keys" Subject="detection shortcut" AllowWheel="False"/>
+      </ui:SettingRow>
+      <TextBlock Text="Game title area" Style="{StaticResource BodyStrong}" Margin="1,24,0,8"/>
+      <ui:SettingRow x:Name="LanguageRow" Icon="{StaticResource IconMonitor}">
+        <Button x:Name="TestButton" Click="Test" Content="Test capture"/>
+      </ui:SettingRow>
+      <ui:SettingRow x:Name="LinkRow" Header="Connect to ReShade to switch presets" Description="Map detection and Quick Search use the same connection.">
+        <Button Content="Quick selector settings" Click="Connect"/>
+      </ui:SettingRow>
+      <TextBlock x:Name="StatusText" Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="2,6" AutomationProperties.LiveSetting="Polite"/>
+      <Image x:Name="Sample" Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="128" HorizontalAlignment="Left" AutomationProperties.Name="Captured game title area"/>
+    </StackPanel>
+    <TextBlock Style="{StaticResource Body}" TextWrapping="Wrap" Margin="1,18,0,0" Text="Experimental. Supports English and Spanish. Low resolution, stretching or obscured text can prevent detection. You can always use Quick Search to switch presets manually."/>
+  </StackPanel>
+</UserControl>

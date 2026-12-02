@@ -2,17 +2,19 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using ReshadeDBD.Controls;
 using ReshadeDBD.Selector;
 
 namespace ReshadeDBD.Views;
 
-// Shows a shortcut as keys. A click records a new one from the next key combination, or middle click when allowed.
 public partial class ShortcutRecorder : UserControl
 {
     private bool recording;
+    private HwndSource? recordWindow;
     public bool AllowMouse { get; set; } = true;
+    public bool AllowWheel { get; set; } = true;
     public string Subject { get; set; } = "shortcut";
     public bool IsRecording => recording;
     public event Action? RecordingStarted;
@@ -26,9 +28,11 @@ public partial class ShortcutRecorder : UserControl
         {
             AutomationProperties.SetName(Record, "Record the " + Subject);
             AutomationProperties.SetName(ClearButton, "Remove the " + Subject);
-            Record.ToolTip = AllowMouse ? "Click, then press a key combination or middle click" : "Click, then press a key combination";
+            Record.ToolTip = AllowMouse ? "Click, then press a key or mouse button with any modifiers" : "Click, then press a key combination";
             ClearButton.ToolTip = "Remove the " + Subject;
         };
+        Unloaded += (_, _) => Cancel();
+        IsEnabledChanged += (_, _) => { if (!IsEnabled) Cancel(); };
         IsVisibleChanged += (_, _) => { if (!IsVisible) Cancel(); };
     }
 
@@ -60,6 +64,9 @@ public partial class ShortcutRecorder : UserControl
     {
         if (recording) return;
         recording = true;
+        recordWindow = PresentationSource.FromVisual(this) as HwndSource;
+        recordWindow?.AddHook(HorizontalWheel);
+        InputManager.Current.PreProcessInput += ListenToMouse;
         Record.Content = new TextBlock { Text = "Press a shortcut", Foreground = (Brush)FindResource("AccentText"), FontWeight = FontWeights.SemiBold };
         Record.BorderBrush = (Brush)FindResource("Accent");
         RecordingStarted?.Invoke();
@@ -70,6 +77,9 @@ public partial class ShortcutRecorder : UserControl
     {
         if (!recording) return;
         recording = false;
+        InputManager.Current.PreProcessInput -= ListenToMouse;
+        recordWindow?.RemoveHook(HorizontalWheel);
+        recordWindow = null;
         Record.ClearValue(BorderBrushProperty);
         if (shortcut == null) RecordingCanceled?.Invoke();
         else Recorded?.Invoke(shortcut);
@@ -89,10 +99,40 @@ public partial class ShortcutRecorder : UserControl
         Finish(new SelectorShortcut(KeyInterop.VirtualKeyFromKey(key), Keyboard.Modifiers));
     }
 
+    private void ListenToMouse(object sender, PreProcessInputEventArgs e)
+    {
+        if (e.StagingItem.Input is MouseButtonEventArgs button && button.RoutedEvent == Mouse.PreviewMouseDownEvent)
+            MousePressed(this, button);
+        else if (e.StagingItem.Input is MouseWheelEventArgs wheel && wheel.RoutedEvent == Mouse.PreviewMouseWheelEvent)
+            WheelMoved(this, wheel);
+    }
+
+    private nint HorizontalWheel(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        if (message == 0x020E && recording && AllowMouse && AllowWheel)
+        {
+            handled = true;
+            Finish(new SelectorShortcut((short)((long)wParam >> 16) > 0 ? SelectorShortcut.WheelRight : SelectorShortcut.WheelLeft, Keyboard.Modifiers));
+        }
+        return 0;
+    }
+
     private void MousePressed(object sender, MouseButtonEventArgs e)
     {
-        if (!recording || !AllowMouse || e.ChangedButton != MouseButton.Middle) return;
+        if (!recording || !AllowMouse) return;
         e.Handled = true;
-        Finish(new SelectorShortcut(4, Keyboard.Modifiers));
+        var key = e.ChangedButton switch
+        {
+            MouseButton.Left => 1, MouseButton.Right => 2, MouseButton.Middle => 4,
+            MouseButton.XButton1 => 5, MouseButton.XButton2 => 6, _ => 0
+        };
+        if (key != 0) Finish(new SelectorShortcut(key, Keyboard.Modifiers));
+    }
+
+    private void WheelMoved(object sender, MouseWheelEventArgs e)
+    {
+        if (!recording || !AllowMouse || !AllowWheel) return;
+        e.Handled = true;
+        Finish(new SelectorShortcut(e.Delta > 0 ? SelectorShortcut.WheelUp : SelectorShortcut.WheelDown, Keyboard.Modifiers));
     }
 }

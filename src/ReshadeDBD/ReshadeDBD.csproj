@@ -12,6 +12,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Checks" />
     <PackageReference Include="H.NotifyIcon.Wpf" Version="2.4.1" />
+    <PackageReference Include="TesseractOCR" Version="5.5.5" />
     <PackageReference Include="Velopack" Version="1.2.161" />
     <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
     <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />

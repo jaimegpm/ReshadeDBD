@@ -14,7 +14,7 @@ public partial class SelectorSettingsView : UserControl
     public SelectorSettingsView()
     {
         InitializeComponent();
-        Wire(SelectorKeys, ShortcutKind.Selector, "Press a key combination or middle click. Escape cancels.");
+        Wire(SelectorKeys, ShortcutKind.Selector, "Press a key or mouse button, with any modifiers. Escape cancels.");
         Wire(DefaultKeys, ShortcutKind.Default, "Press a key combination. Escape cancels.");
     }
 
@@ -107,8 +107,9 @@ public partial class SelectorSettingsView : UserControl
             {
                 var seed = new SelectorIndex(shell.Library, shell.Library.Active).Fallback ?? throw new InvalidOperationException("Import a pack with at least one preset.");
                 var options = shell.Settings.Current.Selector;
-                bindings.Connect(seed, options.Shortcut.VirtualKey, options.DefaultShortcut.VirtualKey);
+                bindings.Connect(seed, options.Shortcut.VirtualKey, options.DefaultShortcut.VirtualKey, shell.Settings.Current.Detection.Shortcut.VirtualKey);
             }
+            shell.RefreshMapDetection();
             ShowOptions(shell);
         });
     }

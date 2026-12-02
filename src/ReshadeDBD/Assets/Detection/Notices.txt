@@ -1,0 +1,17 @@
+Recognition engine
+TesseractOCR by Charles Weld and Kees van Spelde and Tesseract use the Apache License, Version 2.0.
+https://github.com/Sicos1977/TesseractOCR
+https://github.com/tesseract-ocr/tesseract
+Leptonica is distributed under the license in Leptonica.txt.
+
+English and Spanish recognition data
+Tesseract tessdata_fast, revision 87416418657359cb625c412a48b6e1d6d41c29bd.
+https://github.com/tesseract-ocr/tessdata_fast
+The models are distributed under the Apache License, Version 2.0.
+
+Map and realm names
+Spanish and Latin American Spanish labels are adapted from dbd-map-overlay by Luca Fontanot and contributors, revision 8b0f9ad13f3abbc6b039c5a579e1d3e66eb20f46.
+https://github.com/LucaFontanot/dbd-map-overlay
+The catalog groups the labels by realm and includes additional map names.
+The original catalog is distributed under the Apache License, Version 2.0.
+See Apache-2.0.txt for the license.

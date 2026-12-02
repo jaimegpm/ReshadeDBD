@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ReshadeDBD.Selector;
+using ReshadeDBD.Detection;
 
 namespace ReshadeDBD.Storage;
 
@@ -23,6 +24,7 @@ public sealed record Preferences
     public string? Realm { get; init; }
     public int Zoom { get; init; } = 100;
     public SelectorOptions Selector { get; init; } = new();
+    public DetectionOptions Detection { get; init; } = new();
     public bool GuideSeen { get; init; }
     public Placement? Window { get; init; }
     public Placement? PreviewWindow { get; init; }
@@ -105,6 +107,7 @@ public sealed class SettingsStore
                 return null;
             return value with
             {
+                Detection = value.Detection?.Shortcut != null ? value.Detection : new(),
                 Zoom = Math.Clamp(value.Zoom, 75, 175),
                 ActivePack = packs.Any(p => p.Id == value.ActivePack) ? value.ActivePack : packs[0].Id
             };

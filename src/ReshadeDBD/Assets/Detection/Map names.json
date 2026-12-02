@@ -1,0 +1,158 @@
+[
+  {
+    "Realm": ["The MacMillan Estate", "La finca Macmillan"],
+    "Maps": [
+      ["Coal Tower", "Torre de carbón"],
+      ["Groaning Storehouse", "Almacén quejumbroso"],
+      ["Ironworks of Misery", "Fundición de la Miseria"],
+      ["Shelter Woods", "Bosque refugio"],
+      ["Suffocation Pit", "Pozo de asfixia"]
+    ]
+  },
+  {
+    "Realm": ["Autohaven Wreckers", "Desguace Autohaven"],
+    "Maps": [
+      ["Azarov's Resting Place", "Lugar de descanso de Azarov"],
+      ["Blood Lodge", "Cabaña de sangre"],
+      ["Gas Heaven", "Gasolinera"],
+      ["Wreckers' Yard", "Desguace"],
+      ["Wretched Shop", "Taller ruinoso"]
+    ]
+  },
+  {
+    "Realm": ["Coldwind Farm", "Granja Coldwind"],
+    "Maps": [
+      ["Fractured Cowshed", "Establo en ruinas"],
+      ["Rancid Abattoir", "Matadero pestilente"],
+      ["Rotten Fields", "Campos podridos"],
+      ["The Thompson House", "La casa de los Thompson"],
+      ["Torment Creek", "Arroyo del tormento"]
+    ]
+  },
+  {
+    "Realm": ["Crotus Prenn Asylum", "Psiquiátrico Crotus Prenn"],
+    "Maps": [
+      ["Disturbed Ward", "Sala de transtornados"],
+      ["Father Campbell's Chapel", "Capilla del padre Campbell"]
+    ]
+  },
+  {
+    "Realm": ["Haddonfield", "Haddonfield"],
+    "Maps": [
+      ["Lampkin Lane", "Avenida Lampkin"]
+    ]
+  },
+  {
+    "Realm": ["Backwater Swamp", "Pantano de aguas estancadas"],
+    "Maps": [
+      ["The Pale Rose", "La rosa pálida", "La Rosa Pálida"],
+      ["Grim Pantry", "Despensa sombría"]
+    ]
+  },
+  {
+    "Realm": ["Léry's Memorial Institute", "Instituto Conmemorativo Léry"],
+    "Maps": [
+      ["Treatment Theatre", "Teatro de tratamiento"]
+    ]
+  },
+  {
+    "Realm": ["Red Forest", "Bosque rojo"],
+    "Maps": [
+      ["Mother's Dwelling", "Morada maternal"],
+      ["The Temple of Purgation", "El Templo de la Purgación"]
+    ]
+  },
+  {
+    "Realm": ["Springwood", "Springwood"],
+    "Maps": [
+      ["Badham Preschool", "Guardería Badham"]
+    ]
+  },
+  {
+    "Realm": ["Gideon Meat Plant", "Planta procesadora de carne Gideon"],
+    "Maps": [
+      ["The Game", "El juego"]
+    ]
+  },
+  {
+    "Realm": ["Yamaoka Estate", "Residencia Yamaoka"],
+    "Maps": [
+      ["Family Residence", "Residencia familiar"],
+      ["Sanctum of Wrath", "Santuario de la cólera", "Santuario de la ira"]
+    ]
+  },
+  {
+    "Realm": ["Ormond", "Ormond"],
+    "Maps": [
+      ["Mount Ormond Resort", "Complejo del monte Ormond"],
+      ["Ormond Lake Mine", "Mina del lago Ormond"]
+    ]
+  },
+  {
+    "Realm": ["Hawkins National Laboratory", "Laboratorio Nacional de Hawkins"],
+    "Maps": [
+      ["The Underground Complex", "El complejo subterráneo"]
+    ]
+  },
+  {
+    "Realm": ["Grave of Glenvale", "Tumba de Glenvale"],
+    "Maps": [
+      ["Dead Dawg Saloon", "Salón Dead Dawg", "Cantina el perro muerto"]
+    ]
+  },
+  {
+    "Realm": ["Silent Hill", "Silent Hill"],
+    "Maps": [
+      ["Midwich Elementary School", "Escuela de primaria Midwich", "Primaria Midwich"]
+    ]
+  },
+  {
+    "Realm": ["Raccoon City", "Raccoon City"],
+    "Maps": [
+      ["Raccoon City Police Station East Wing", "Ala este de la comisaría de Raccoon City", "Ala este del departamento de policía de Raccoon City"],
+      ["Raccoon City Police Station West Wing", "Ala oeste de la comisaría de Raccoon City", "Ala oeste del departamento de policía de Raccoon City"]
+    ]
+  },
+  {
+    "Realm": ["Forsaken Boneyard", "Cementerio abandonado"],
+    "Maps": [
+      ["Eyrie of Crows", "Nido de cuervos", "Aviario de cuervos"],
+      ["Dead Sands", "Arenas muertas", "Arenas mortales"]
+    ]
+  },
+  {
+    "Realm": ["Withered Isle", "Isla marchita"],
+    "Maps": [
+      ["Garden of Joy", "Jardín del Júbilo", "Jardín de dicha"],
+      ["Greenville Square", "Plaza de Greenville"],
+      ["Freddy Fazbear's Pizza", "Freddy Fazbear's Pizza"],
+      ["Fallen Refuge", "Refugio caído"]
+    ]
+  },
+  {
+    "Realm": ["The Decimated Borgo", "El Burgo diezmado", "El pueblo diezmado"],
+    "Maps": [
+      ["The Shattered Square", "La plaza desolada", "El cuadrado roto"],
+      ["Forgotten Ruins", "Ruinas olvidadas"]
+    ]
+  },
+  {
+    "Realm": ["Dvarka Deepwood", "Espesura de Dvarka", "Bosque espeso de Dvarka"],
+    "Maps": [
+      ["Toba Landing", "Aterrizaje en Toba", "Desembarco en Toba"],
+      ["Nostromo Wreckage", "Restos de la Nostromo", "Ruinas de la Nostromo"]
+    ]
+  },
+  {
+    "Realm": ["Sleepless District", "Barrio insomne", "Distrito insomne"],
+    "Maps": [
+      ["Trickster's Delusion", "Delirio del Traicionero", "Delirio del Embaucador"]
+    ]
+  },
+  {
+    "Realm": ["The Subdivisions", "Las subdivisiones"],
+    "Maps": [
+      ["Hartshorne Mall", "Centro comercial Hartshorne"]
+    ]
+  }
+]

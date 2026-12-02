@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using ReshadeDBD.Controls;
+using ReshadeDBD.Detection;
 using ReshadeDBD.Selector;
 using ReshadeDBD.Integration;
 using ReshadeDBD.Library;
@@ -35,6 +36,9 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer updateTimer = new(DispatcherPriority.Background) { Interval = ReleaseUpdates.Interval };
     private bool exiting;
     private bool switching;
+    private readonly SemaphoreSlim switchGate = new(1, 1);
+    private RawShortcuts? raw;
+    internal MapDetection? Detector { get; private set; }
     private int detection;
     private readonly Dictionary<ShortcutKind, GlobalShortcut> shortcuts = [];
     private readonly Dictionary<ShortcutKind, string?> shortcutStatus = [];
@@ -60,8 +64,10 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) =>
         {
             var source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
-            shortcuts[ShortcutKind.Selector] = new GlobalShortcut(source, 0x52D, () => OpenSelector(false, Settings.Current.Selector.Shortcut.Modifiers));
-            shortcuts[ShortcutKind.Default] = new GlobalShortcut(source, 0x560, ApplyDefault);
+            raw = new RawShortcuts(source);
+            Detector = new MapDetection(raw, Dispatcher, ApplyDetectedAsync, SettingsPage.RefreshDetection);
+            shortcuts[ShortcutKind.Selector] = new GlobalShortcut(source, raw, 0x52D, () => OpenSelector(false, Settings.Current.Selector.Shortcut.Modifiers));
+            shortcuts[ShortcutKind.Default] = new GlobalShortcut(source, raw, 0x560, ApplyDefault);
             RestoreShortcuts();
         };
         tray = new TrayIcon(ShowLibraryWindow, () => OpenSelector(), () => Settings.Current.Selector.Shortcut.ShortLabel, Exit);
@@ -164,6 +170,7 @@ public partial class MainWindow : Window
             DetectionError = null;
             monitor.Observe(Library.ManagedRoot, Game, Integration);
             LibraryPage.CatalogChanged();
+            RefreshMapDetection();
             AuditUpdated?.Invoke();
         }
         catch (Exception ex)
@@ -185,7 +192,9 @@ public partial class MainWindow : Window
     public async Task SwitchPresetAsync(Preset preset, nint previous, ModifierKeys opener, Action? dismiss = null)
     {
         if (switching) throw new InvalidOperationException("A preset change is already in progress.");
+        Detector?.ManualOverride();
         switching = true;
+        await switchGate.WaitAsync();
         try
         {
             var game = Game ?? throw new InvalidOperationException("Choose your game in Settings first.");
@@ -202,7 +211,38 @@ public partial class MainWindow : Window
             var missing = Audit.For(preset).Missing.Length;
             Announce(Severity.Success, preset.Name + " applied", missing == 0 ? "" : $"{missing} effect {(missing == 1 ? "file is" : "files are")} missing, the others are active.");
         }
-        finally { switching = false; }
+        finally { switching = false; switchGate.Release(); }
+    }
+
+    internal void RefreshMapDetection()
+    {
+        bool linked = false;
+        if (Settings.Current.Detection.Enabled && Game?.Configured == true)
+        {
+            try { linked = new LiveBindings(Game, Settings.Root).Read().Length == 2; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException) { }
+        }
+        Detector?.Configure(Settings.Current.Detection, Game, linked);
+    }
+
+    private async Task<string> ApplyDetectedAsync(DetectedMap map, nint target, CancellationToken token)
+    {
+        await switchGate.WaitAsync(token);
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            var game = Game ?? throw new InvalidOperationException("Choose your game in Settings first.");
+            var pack = Library.Active;
+            var preset = map.Resolve(new SelectorIndex(Library, pack));
+            if (preset == null) return "No single preset matches this title in the active pack.";
+            var slots = new LiveBindings(game, Settings.Root).Read();
+            var revision = Library.Revision;
+            bool Current() => !exiting && !switching && Game == game && Settings.Current.Detection.Enabled &&
+                Library.Active.Id == pack.Id && Library.Revision == revision && ForegroundWindow.GetForegroundWindow() == target;
+            await LivePresetSwitch.ApplyAsync(game, preset, slots, target, ModifierKeys.None, token, Current);
+            return $"{map.Title} applied {preset.Name}.";
+        }
+        finally { switchGate.Release(); }
     }
 
     public void SetStartupDefault(Preset preset)
@@ -226,13 +266,19 @@ public partial class MainWindow : Window
         if (exiting || switching) return;
         Guard(() =>
         {
+            if (!position) Detector?.CancelPending();
             selector ??= new QuickSelectorWindow(this);
             selector.Open(position, opener);
         });
     }
 
     public SelectorShortcut ShortcutFor(ShortcutKind kind) =>
-        kind == ShortcutKind.Selector ? Settings.Current.Selector.Shortcut : Settings.Current.Selector.DefaultShortcut;
+        kind switch
+        {
+            ShortcutKind.Selector => Settings.Current.Selector.Shortcut,
+            ShortcutKind.Detection => Settings.Current.Detection.Shortcut,
+            _ => Settings.Current.Selector.DefaultShortcut
+        };
 
     public string? ShortcutStatus(ShortcutKind kind) => shortcutStatus.GetValueOrDefault(kind);
 
@@ -263,14 +309,16 @@ public partial class MainWindow : Window
         {
             if (choice.VirtualKey != 0)
             {
-                var other = kind == ShortcutKind.Selector ? ShortcutKind.Default : ShortcutKind.Selector;
                 if (kind == ShortcutKind.Default && choice.IsMouse)
-                    throw new InvalidOperationException("Choose a keyboard shortcut. Middle click is reserved for the quick selector.");
-                if (ShortcutFor(other) == choice)
-                    throw new InvalidOperationException(other == ShortcutKind.Selector ? "That shortcut already opens the quick selector." : "That shortcut already applies the pack default.");
+                    throw new InvalidOperationException("Choose a keyboard shortcut for the pack default.");
+                if (kind == ShortcutKind.Detection && choice.IsWheel)
+                    throw new InvalidOperationException("Choose a key or button that can be held down.");
+                if (Enum.GetValues<ShortcutKind>().Any(k => k != kind && ShortcutFor(k) == choice))
+                    throw new InvalidOperationException("Another action already uses this shortcut.");
                 if (Game?.Configured == true && new LiveBindings(Game, Settings.Root).Read().Any(s => s.Key == choice.VirtualKey))
                     throw new InvalidOperationException("That function key is assigned to ReShade. Choose a different shortcut.");
             }
+            shortcutStatus.Remove(kind);
             SaveShortcut(kind, choice);
             RestoreShortcuts();
             if (ShortcutStatus(kind) != null)
@@ -278,6 +326,7 @@ public partial class MainWindow : Window
                 SaveShortcut(kind, previous);
                 throw new InvalidOperationException("Another app already uses that shortcut. Choose a different one.");
             }
+            RefreshMapDetection();
             LibraryPage.ShortcutChanged();
         }
         catch (Exception ex)
@@ -287,9 +336,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SaveShortcut(ShortcutKind kind, SelectorShortcut value) => Settings.Change(s => s with
+    private void SaveShortcut(ShortcutKind kind, SelectorShortcut value) => Settings.Change(s => kind switch
     {
-        Selector = kind == ShortcutKind.Selector ? s.Selector with { Shortcut = value } : s.Selector with { DefaultShortcut = value }
+        ShortcutKind.Detection => s with { Detection = s.Detection with { Shortcut = value } },
+        ShortcutKind.Selector => s with { Selector = s.Selector with { Shortcut = value } },
+        _ => s with { Selector = s.Selector with { DefaultShortcut = value } }
     });
 
     // Applies the active pack's default in the game without opening the selector.
@@ -417,7 +468,9 @@ public partial class MainWindow : Window
         updateTimer.Stop();
         Updates.Dispose();
         selector?.Close();
+        Detector?.Dispose();
         foreach (var shortcut in shortcuts.Values) shortcut.Dispose();
+        raw?.Dispose();
         await viewer.CloseAsync();
         Close();
         Application.Current.Shutdown();

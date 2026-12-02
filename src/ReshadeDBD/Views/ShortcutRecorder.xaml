@@ -1,7 +1,7 @@
 <UserControl x:Class="ReshadeDBD.Views.ShortcutRecorder"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:ReshadeDBD.Controls">
   <StackPanel Orientation="Horizontal">
-    <Button x:Name="Record" MinWidth="132" Padding="8,0" Click="Start" PreviewKeyDown="KeyPressed" PreviewMouseDown="MousePressed" LostKeyboardFocus="FocusLost"/>
+    <Button x:Name="Record" MinWidth="132" Padding="8,0" Click="Start" PreviewKeyDown="KeyPressed" LostKeyboardFocus="FocusLost"/>
     <Button x:Name="ClearButton" Style="{StaticResource QuietSquare}" ui:Ui.Icon="{StaticResource IconClose}" Margin="6,0,0,0" Click="Clear"/>
   </StackPanel>
 </UserControl>

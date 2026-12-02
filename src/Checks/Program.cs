@@ -2,6 +2,24 @@ using ReshadeDBD.Integration;
 using ReshadeDBD.Library;
 using ReshadeDBD.Storage;
 
+if (args is ["--map-desktop" or "--map-perf", var sample, var locale])
+{
+    DetectionDesktopChecks.Run(Path.GetFullPath(sample), locale, args[0] == "--map-perf");
+    return;
+}
+
+if (args is ["--map-settings", var screenshot])
+{
+    DetectionViewChecks.Run(screenshot);
+    return;
+}
+
+if (args is ["--map-samples", var directory, var language])
+{
+    MapDetectionChecks.Samples(directory, language);
+    return;
+}
+
 var temp = Directory.CreateTempSubdirectory("ReshadeDBD-check-");
 try
 {
@@ -9,6 +27,7 @@ try
     var catalog = new PresetLibrary(store, Path.Combine(AppContext.BaseDirectory, "Assets"));
     Check(catalog.Packs.Count == 1 && catalog.Active.Name == "KL" && Path.GetFileName(catalog.Folder(catalog.Active)) == "KL" &&
         catalog.Presets(catalog.Active).Length == 22, "a fresh library includes only KL with its 22 presets");
+    MapDetectionChecks.Run(catalog, store, Check);
     var auto = PresetLibrary.Search(catalog.Presets(catalog.Active), "autohaven").Single();
     Check(auto.Name == "AutoHeaven", "map aliases resolve spelling differences in KL");
     var mapsFolder = Directory.CreateDirectory(Path.Combine(temp.FullName, "Other maps"));

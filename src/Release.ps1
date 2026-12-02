@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$CertificateThumbprint,
-    [switch]$PackageOnly
+    [switch]$Install
 )
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent $PSScriptRoot
@@ -26,6 +26,26 @@ try {
     Invoke-Checked dotnet @('run','--project','Checks/Checks.csproj','-c','Release')
     Invoke-Checked dotnet @('publish','ReshadeDBD/ReshadeDBD.csproj','-c','Release','-r','win-x64','--self-contained','true',
         '-p:PublishReadyToRun=false','-p:DebugType=None','-p:DebugSymbols=false','-o',$publish)
+    # Ship the OCR runtime dependencies beside the application for clean Windows installations.
+    $crt = [Environment]::SystemDirectory
+    $locator = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (Test-Path -LiteralPath $locator) {
+        $vs = & $locator -latest -prerelease -products '*' -property installationPath
+        if ($vs) {
+            $redist = Get-ChildItem (Join-Path $vs 'VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT') -Directory -ErrorAction SilentlyContinue |
+                Sort-Object { [version]$_.Parent.Parent.Name } -Descending | Select-Object -First 1
+            if ($redist) { $crt = $redist.FullName }
+        }
+    }
+    foreach ($dll in @('msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll')) {
+        $source = Join-Path $crt $dll
+        if (!(Test-Path -LiteralPath $source)) { throw 'Install the Microsoft Visual C++ x64 Redistributable before packaging.' }
+        $signature = Get-AuthenticodeSignature -LiteralPath $source
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw "Invalid Microsoft runtime signature on $dll." }
+        Copy-Item -LiteralPath $source -Destination (Join-Path $publish $dll) -Force
+    }
+    $ocrConsole = Join-Path $publish 'tesseract.exe'
+    if (Test-Path -LiteralPath $ocrConsole) { Remove-Item -LiteralPath $ocrConsole }
     if (!$CertificateThumbprint) {
         $subject = 'CN=ReshadeDBD Development'
         $certificate = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
@@ -67,7 +87,7 @@ try {
         Copy-Item -LiteralPath (Join-Path $packages $artifact) -Destination (Join-Path $build $artifact) -Force
     }
     if ($previousPackage) { Remove-Item -LiteralPath $previousPackage }
-    if (!$PackageOnly) {
+    if ($Install) {
         $location = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$id" -ErrorAction SilentlyContinue).InstallLocation
         if (!$location) { $location = Join-Path $env:LOCALAPPDATA $id }
         $installed = Join-Path $location 'current\ReshadeDBD.exe'

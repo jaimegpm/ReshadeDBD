@@ -34,7 +34,7 @@ internal static class ForegroundWindow
         GetWindowThreadProcessId(window, out var id);
         using var process = OpenProcess(0x1000, false, id);
         if (process.IsInvalid) return false;
-        var length = 32768;
+        var length = game.Binary.Length + 1;
         var path = new StringBuilder(length);
         return QueryFullProcessImageName(process, 0, path, ref length) &&
             string.Equals(path.ToString(), game.Binary, StringComparison.OrdinalIgnoreCase);
