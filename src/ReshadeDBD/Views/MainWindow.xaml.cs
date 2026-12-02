@@ -33,7 +33,8 @@ public partial class MainWindow : Window
     private readonly TrayIcon tray;
     private readonly WindowPreferences preferences;
     private readonly PreviewController viewer;
-    private readonly DetectionSettingsView detectionOptions = new();
+    private readonly SettingsView settingsView = new();
+    private readonly DetectionSettingsView detectionView = new();
     private readonly DispatcherTimer updateTimer = new(DispatcherPriority.Background) { Interval = ReleaseUpdates.Interval };
     private bool exiting;
     private bool offering;
@@ -63,14 +64,14 @@ public partial class MainWindow : Window
         {
             UiScale.ScaleX = UiScale.ScaleY = percent / 100d;
             FitWorkspace();
-            SettingsPage.Refresh();
+            settingsView.Refresh();
         });
         Guide.Finished += () => settings.Change(s => s with { GuideSeen = true });
         SourceInitialized += (_, _) =>
         {
             var source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
             raw = new RawShortcuts(source);
-            Detector = new MapDetection(raw, Dispatcher, ApplyDetectedAsync, () => detectionOptions.ShowOptions(this));
+            Detector = new MapDetection(raw, Dispatcher, ApplyDetectedAsync, () => detectionView.ShowOptions(this));
             shortcuts[ShortcutKind.Selector] = new GlobalShortcut(source, raw, 0x52D, () => OpenSelector(false, Settings.Current.Selector.Shortcut.Modifiers));
             shortcuts[ShortcutKind.Default] = new GlobalShortcut(source, raw, 0x560, ApplyDefault);
             RestoreShortcuts();
@@ -148,6 +149,8 @@ public partial class MainWindow : Window
                 return;
             }
         }
+        // The install question takes the place of a panel the request came from.
+        Modal.ClosePanel();
         if (await Dialog.FinishUpdateAsync(this, Updates.State.Version!) is bool reopen && !exiting)
             Guard(() => { Updates.Apply(reopen); Exit(); });
     }
@@ -203,8 +206,8 @@ public partial class MainWindow : Window
         }
         finally { auditGate.Release(); }
         LibraryPage.RefreshStatus();
-        SettingsPage.Refresh();
-        detectionOptions.ShowOptions(this);
+        settingsView.Refresh();
+        detectionView.ShowOptions(this);
     }
 
     public void ReviewEffects(bool pack)
@@ -283,7 +286,7 @@ public partial class MainWindow : Window
             Integration = new ReShadeInstallation(Game);
             LibraryPage.CatalogChanged();
             Announce(Severity.Success, preset.Name + " will load when the game starts");
-            SettingsPage.Refresh();
+            settingsView.Refresh();
         });
     }
 
@@ -385,7 +388,7 @@ public partial class MainWindow : Window
     public void Announce(Severity severity, string title, string message = "")
     {
         if (!IsVisible && severity >= Severity.Warning) tray.Notify(message.Length == 0 ? title : title + " " + message);
-        if (SettingsPage.IsVisible) SettingsPage.Show(severity, title, message);
+        if (settingsView.IsVisible) settingsView.Show(severity, title, message);
         else if (MapsPage.IsVisible) MapsPage.Show(severity, title, message);
         else LibraryPage.Show(severity, title, message);
     }
@@ -403,18 +406,25 @@ public partial class MainWindow : Window
         catch (Exception ex) { if (!exiting) Report(ex.Message); }
     }
 
-    // Map detection is set up in a card over the page, which keeps following the detector.
-    public async void OpenDetection()
+    public void OpenDetection()
     {
-        detectionOptions.ShowOptions(this);
-        await Modal.ShowAsync(new("Map detection", detectionOptions) { Eyebrow = "BETA", Width = 640 });
+        detectionView.ShowOptions(this);
+        ShowPanel(new("Map detection", detectionView) { Eyebrow = "BETA", Width = 640 });
     }
 
     public void OpenSettings(int section = 0)
     {
-        ShowPage(SettingsPage);
-        SettingsPage.Open(this, section);
+        settingsView.Open(this, section);
+        ShowPanel(new("Settings", settingsView) { Width = 900, Height = 640 });
     }
+
+    // Settings and map detection open as panels over the page, and one takes the place of the other.
+    private async void ShowPanel(ModalCard panel)
+    {
+        Modal.ClosePanel();
+        await Modal.ShowAsync(panel);
+    }
+
     // Opens the maps of the active pack, optionally ready to link one preset to a map.
     public void OpenMaps(Preset? link = null)
     {
@@ -430,7 +440,7 @@ public partial class MainWindow : Window
     {
         if (Guide.IsVisible && page != LibraryPage)
             Guide.End();
-        foreach (var other in new UIElement[] { LibraryPage, SettingsPage, MapsPage })
+        foreach (var other in new UIElement[] { LibraryPage, MapsPage })
             other.Visibility = other == page ? Visibility.Visible : Visibility.Collapsed;
     }
     public void ShowLibraryWindow()
@@ -443,6 +453,7 @@ public partial class MainWindow : Window
     }
     public void ShowGuide()
     {
+        Modal.ClosePanel();
         OpenLibrary();
         Guide.Start(LibraryPage.TourTargets);
     }

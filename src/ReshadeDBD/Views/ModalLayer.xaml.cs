@@ -16,9 +16,13 @@ public sealed record ModalCard(string Title, UIElement Content, string? Action =
     public string? Eyebrow { get; init; }
     public Geometry? Icon { get; init; }
     public double Width { get; init; } = 420;
+    // A set height keeps a panel with sections the same size, and leaves the scrolling to its content.
+    public double? Height { get; init; }
     public UIElement? Focus { get; init; }
     // An offer nobody asked for starts on its way out, so a key meant for the page never accepts it.
     public bool Unprompted { get; init; }
+    // Asked when the card's turn comes, because it may have waited behind another one.
+    public Func<bool>? StillWanted { get; init; }
 }
 
 // Shows one card at a time over a blurred page, and keeps it waiting while the window is hidden.
@@ -41,6 +45,11 @@ public partial class ModalLayer : UserControl
     public async Task<bool> ShowAsync(ModalCard request)
     {
         await turn.WaitAsync();
+        if (request.StillWanted?.Invoke() == false)
+        {
+            turn.Release();
+            return false;
+        }
         var origin = Keyboard.FocusedElement;
         try
         {
@@ -56,6 +65,9 @@ public partial class ModalLayer : UserControl
             Actions.Visibility = request.Action == null ? Visibility.Collapsed : Visibility.Visible;
             Shut.Visibility = request.Action == null ? Visibility.Visible : Visibility.Collapsed;
             Card.MaxWidth = request.Width;
+            Card.MaxHeight = request.Height ?? double.PositiveInfinity;
+            Card.VerticalAlignment = request.Height == null ? VerticalAlignment.Center : VerticalAlignment.Stretch;
+            Scroller.VerticalScrollBarVisibility = request.Height == null ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
             AutomationProperties.SetName(Card, request.Title);
             if (Backdrop != null) Backdrop.Effect = (Effect)FindResource("BackdropBlur");
             Visibility = Visibility.Visible;
@@ -94,6 +106,16 @@ public partial class ModalLayer : UserControl
 
     private void AcceptClick(object sender, RoutedEventArgs e) => Close(true);
     private void DismissClick(object sender, RoutedEventArgs e) => Close(false);
-    internal void Cancel() => Close(false);
+    // A press on the blurred page around the card leaves it, as Escape does.
+    private void BackdropPressed(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource == sender) Close(false);
+    }
+
+    // Closes a panel so that another card can take its place, and leaves a question waiting for its answer.
+    internal void ClosePanel()
+    {
+        if (card is { Action: null }) Close(false);
+    }
     private void Close(bool accepted) => answer?.TrySetResult(accepted);
 }

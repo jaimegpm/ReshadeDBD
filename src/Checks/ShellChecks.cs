@@ -1,9 +1,11 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using ReshadeDBD.Library;
 using ReshadeDBD.Storage;
@@ -15,6 +17,8 @@ internal static class ShellChecks
 {
     private const int NcHitTest = 0x84, NcLeftDown = 0xA1, NcLeftUp = 0xA2, Minimize = 8, Maximize = 9, Close = 20;
     [DllImport("user32.dll")] private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(nint window, out Edges edges);
+    [StructLayout(LayoutKind.Sequential)] private struct Edges { public int Left, Top, Right, Bottom; }
 
     internal static void Run(string? screenshots = null)
     {
@@ -29,6 +33,7 @@ internal static class ShellChecks
                 app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/ReshadeDBD;component/Theme/Premium.xaml", UriKind.Relative) });
                 var store = new SettingsStore(temp.FullName);
                 store.Change(s => s with { GuideSeen = true });
+                Placement(store);
                 var release = new VelopackAsset { PackageId = "ReshadeDBD.Desktop", Version = SemanticVersion.Parse("1.2.0"), Type = VelopackAssetType.Full };
                 var feed = new ReleaseFeed(temp.FullName) { Next = new(release, false) };
                 var shell = new MainWindow(store, new PresetLibrary(store, Path.Combine(AppContext.BaseDirectory, "Assets")), new ReleaseUpdates(feed)) { ShowActivated = false };
@@ -54,12 +59,20 @@ internal static class ShellChecks
 
                 Press(shell.LibraryPage.DetectionNav);
                 Wait(() => modal.IsOpen);
-                Require(modal.Heading.Text == "Map detection" && modal.Shut.IsVisible && !modal.Actions.IsVisible && modal.Body.Content is DetectionSettingsView && !shell.SettingsPage.IsVisible,
+                Require(modal.Heading.Text == "Map detection" && modal.Shut.IsVisible && !modal.Actions.IsVisible && modal.Body.Content is DetectionSettingsView,
                     "Map detection must open as a card over the library that only closes.");
                 Capture(shell, screenshots, "map-detection");
                 Press(modal.Shut);
                 Wait(() => !modal.IsOpen);
-                Console.WriteLine("PASS  map detection opens from the sidebar as a card over the library");
+                Press(shell.LibraryPage.SettingsButton);
+                Wait(() => modal.IsOpen);
+                Require(modal.Heading.Text == "Settings" && modal.Body.Content is SettingsView && shell.LibraryPage.IsVisible, "Settings must open as a card over the library.");
+                Capture(shell, screenshots, "settings");
+                modal.Card.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonDownEvent });
+                Require(modal.IsOpen, "A press on the card must keep it open.");
+                ((UIElement)modal.Content).RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonDownEvent });
+                Wait(() => !modal.IsOpen);
+                Console.WriteLine("PASS  map detection and settings open as cards over the library, and a press outside closes them");
 
                 var bar = shell.Frame.Children.OfType<AppTitleBar>().Single();
                 var handle = new WindowInteropHelper(shell).Handle;
@@ -115,6 +128,27 @@ internal static class ShellChecks
         thread.Start();
         thread.Join();
         if (failure != null) throw new InvalidOperationException("The shell check failed.", failure);
+    }
+
+    // A window shown directly, as a normal start does, must come back where it was left.
+    private static void Placement(SettingsStore store)
+    {
+        var screen = System.Windows.Forms.Screen.PrimaryScreen!;
+        var scale = WindowPlacement.Scale(screen);
+        var saved = new Placement(screen.DeviceName, 120, 90, 700, 500, false);
+        store.Change(s => s with { Window = saved });
+        var probe = new Window { Width = 900, Height = 600, ShowActivated = false, ShowInTaskbar = false };
+        WindowChrome.SetWindowChrome(probe, new WindowChrome { GlassFrameThickness = new Thickness(0, 1, 0, 0), UseAeroCaptionButtons = false });
+        _ = new WindowPreferences(probe, store, false, _ => { });
+        probe.Show();
+        Wait(() => probe.IsLoaded);
+        GetWindowRect(new WindowInteropHelper(probe).Handle, out var edges);
+        var area = screen.WorkingArea;
+        var restored = edges.Left == area.Left + (int)(saved.X * scale) && edges.Top == area.Top + (int)(saved.Y * scale) &&
+            edges.Right - edges.Left == (int)(saved.Width * scale) && edges.Bottom - edges.Top == (int)(saved.Height * scale);
+        probe.Close();
+        if (!restored || store.Current.Window != saved) throw new InvalidOperationException("A window opened directly must restore its saved size and position and keep them saved.");
+        Console.WriteLine("PASS  a window opened directly restores its saved size and position");
     }
 
     // Runs the dispatcher until the condition holds, so awaited work in the window can finish.

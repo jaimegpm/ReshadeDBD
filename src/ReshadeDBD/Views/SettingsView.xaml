@@ -1,44 +1,34 @@
 <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:ReshadeDBD.Views" xmlns:ui="clr-namespace:ReshadeDBD.Controls" x:Class="ReshadeDBD.Views.SettingsView">
+  <!-- Sections on the left and the chosen one on the right, which scrolls on its own inside the settings card. -->
   <Grid>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="232"/>
+      <ColumnDefinition Width="{StaticResource PanelNavWidth}"/>
       <ColumnDefinition/>
     </Grid.ColumnDefinitions>
-    <Border Background="{StaticResource Chrome}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
-      <DockPanel Margin="12,14,12,12">
-        <Button DockPanel.Dock="Top" Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconBack}" Content="Back to library" Click="Back"/>
-        <TextBlock DockPanel.Dock="Top" Text="SETTINGS" Style="{StaticResource Label}" Margin="12,24,0,8"/>
-        <ListBox x:Name="Sections" SelectionChanged="SectionChanged" AutomationProperties.Name="Settings sections">
-          <ListBox.ItemContainerStyle>
-            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-              <Setter Property="Padding" Value="12,0"/>
-              <Setter Property="Height" Value="36"/>
-              <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-              <Style.Triggers>
-                <Trigger Property="IsSelected" Value="True">
-                  <Setter Property="Foreground" Value="{StaticResource Ink}"/>
-                </Trigger>
-              </Style.Triggers>
-            </Style>
-          </ListBox.ItemContainerStyle>
-          <ListBoxItem Tag="General" AutomationProperties.Name="General"><DockPanel><ui:Icon Data="{StaticResource IconMonitor}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="General" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
-          <ListBoxItem Tag="Installation" AutomationProperties.Name="Installation"><DockPanel><ui:Icon Data="{StaticResource IconGame}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="Installation" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
-          <ListBoxItem Tag="Quick selector" AutomationProperties.Name="Quick selector"><DockPanel><ui:Icon Data="{StaticResource IconSearch}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="Quick selector" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
-          <ListBoxItem Tag="About" AutomationProperties.Name="About"><DockPanel><ui:Icon Data="{StaticResource IconInfo}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="About" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
-        </ListBox>
-      </DockPanel>
+    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Padding="0,0,12,0">
+      <ListBox x:Name="Sections" SelectionChanged="SectionChanged" AutomationProperties.Name="Settings sections">
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Style.Triggers>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+              </Trigger>
+            </Style.Triggers>
+          </Style>
+        </ListBox.ItemContainerStyle>
+        <ListBoxItem AutomationProperties.Name="General"><DockPanel><ui:Icon Data="{StaticResource IconMonitor}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="General" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="Installation"><DockPanel><ui:Icon Data="{StaticResource IconGame}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="Installation" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="Quick selector"><DockPanel><ui:Icon Data="{StaticResource IconSearch}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="Quick selector" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="About"><DockPanel><ui:Icon Data="{StaticResource IconInfo}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="About" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
+      </ListBox>
     </Border>
 
     <ScrollViewer x:Name="Page" Grid.Column="1" VerticalScrollBarVisibility="Auto">
-      <!-- The column grows with the window up to a readable width and stays next to the navigation. -->
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" MaxWidth="940"/>
-          <ColumnDefinition Width="0"/>
-        </Grid.ColumnDefinitions>
-      <StackPanel Margin="40,26,40,36">
-        <TextBlock x:Name="TitleText" Style="{StaticResource PageTitle}"/>
-        <TextBlock x:Name="SubtitleText" Style="{StaticResource Body}" Margin="0,4,0,0"/>
+      <StackPanel Margin="{StaticResource PanelContentMargin}">
+        <TextBlock x:Name="SubtitleText" Style="{StaticResource Body}"/>
         <ui:Notice x:Name="Message" IsClosable="True" Visibility="Collapsed" Margin="0,18,0,0" AutomationProperties.LiveSetting="Polite"/>
 
         <StackPanel x:Name="General" Margin="0,24,0,0">
@@ -97,7 +87,6 @@
           </ui:SettingRow>
         </StackPanel>
       </StackPanel>
-      </Grid>
     </ScrollViewer>
   </Grid>
 </UserControl>

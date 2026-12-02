@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using ReshadeDBD.Windows;
 
 namespace ReshadeDBD.Views;
 
@@ -30,7 +31,8 @@ internal static class Dialog
         {
             Eyebrow = "UPDATE AVAILABLE",
             Icon = (Geometry)shell.FindResource("IconDownload"),
-            Unprompted = true
+            Unprompted = true,
+            StillWanted = () => shell.Updates.State is { Phase: UpdatePhase.Available } state && state.Version == version
         });
 
     // Returns whether to open the app again after installing, or null when the user leaves it for later.

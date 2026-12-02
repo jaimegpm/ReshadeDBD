@@ -11,7 +11,6 @@
             <ScaleTransform x:Name="UiScale"/>
           </Grid.LayoutTransform>
           <v:LibraryView x:Name="LibraryPage"/>
-          <v:SettingsView x:Name="SettingsPage" Visibility="Collapsed"/>
           <v:MapsView x:Name="MapsPage" Visibility="Collapsed"/>
           <v:GuideLayer x:Name="Guide" Visibility="Collapsed"/>
         </Grid>

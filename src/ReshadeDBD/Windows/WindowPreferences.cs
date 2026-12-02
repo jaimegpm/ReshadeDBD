@@ -21,8 +21,14 @@ internal sealed class WindowPreferences
         this.settings = settings;
         this.preview = preview;
         this.applyZoom = applyZoom;
-        window.SourceInitialized += (_, _) => WindowPlacement.Restore(window, SavedPlacement(settings.Current));
-        window.Loaded += (_, _) => { ready = true; ApplyScale(); Save(); };
+        // Loaded can arrive before SourceInitialized, so nothing is saved until the stored placement is back on the window.
+        window.SourceInitialized += (_, _) =>
+        {
+            WindowPlacement.Restore(window, SavedPlacement(settings.Current));
+            ready = true;
+            Save();
+        };
+        window.Loaded += (_, _) => { ApplyScale(); Save(); };
         window.Activated += (_, _) => { settings.Reload(); ApplyScale(); };
         window.Deactivated += (_, _) => Save();
         window.LocationChanged += (_, _) => Schedule();

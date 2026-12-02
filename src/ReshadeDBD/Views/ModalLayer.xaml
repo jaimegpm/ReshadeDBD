@@ -4,7 +4,7 @@
              xmlns:ui="clr-namespace:ReshadeDBD.Controls"
              Visibility="Collapsed" Focusable="False" KeyDown="KeyPressed"
              KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
-  <Grid Background="{StaticResource Backdrop}">
+  <Grid Background="{StaticResource Backdrop}" MouseLeftButtonDown="BackdropPressed">
     <!-- The card keeps its width while the window allows it, and its body scrolls when the window is too short. -->
     <Border x:Name="Card" Style="{StaticResource ModalCard}" VerticalAlignment="Center" Margin="{StaticResource Gutter}">
       <DockPanel>
@@ -20,7 +20,7 @@
           <Button x:Name="Dismiss" MinWidth="96" Margin="0,0,8,0" Click="DismissClick"/>
           <Button x:Name="Accept" MinWidth="96" Style="{StaticResource Primary}" Click="AcceptClick"/>
         </StackPanel>
-        <ScrollViewer Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <ScrollViewer x:Name="Scroller" Margin="0,10,0,0" HorizontalScrollBarVisibility="Disabled" Focusable="False">
           <ContentPresenter x:Name="Body"/>
         </ScrollViewer>
       </DockPanel>

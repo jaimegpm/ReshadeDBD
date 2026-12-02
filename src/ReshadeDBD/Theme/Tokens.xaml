@@ -87,6 +87,9 @@
   <Thickness x:Key="TitleGlass">0,1,0,0</Thickness>
   <Thickness x:Key="ControlPadding">14,0</Thickness>
   <Thickness x:Key="FieldPadding">12,0</Thickness>
+  <!-- A panel with sections: its navigation column and the room around its content. -->
+  <GridLength x:Key="PanelNavWidth">196</GridLength>
+  <Thickness x:Key="PanelContentMargin">24,0,14,4</Thickness>
   <Thickness x:Key="Gutter">20</Thickness>
   <Thickness x:Key="CardPadding">18,14</Thickness>
 

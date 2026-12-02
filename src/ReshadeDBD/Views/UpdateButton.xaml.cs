@@ -16,7 +16,6 @@ public partial class UpdateButton : Button
             FocusManager.SetFocusedElement(FocusManager.GetFocusScope(this), null);
             Keyboard.ClearFocus();
         }
-        // The entry rests while a card waits for an answer.
-        if (Window.GetWindow(this) is MainWindow { Modal.IsOpen: false } shell) await shell.HandleUpdateAsync();
+        if (Window.GetWindow(this) is MainWindow shell) await shell.HandleUpdateAsync();
     }
 }

@@ -70,7 +70,6 @@ public partial class SettingsView : UserControl
         if (General == null)
             return;
         var index = Sections.SelectedIndex;
-        TitleText.Text = (Sections.SelectedItem as ListBoxItem)?.Tag as string;
         SubtitleText.Text = index >= 0 ? Descriptions[index] : "";
         General.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
         Installation.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -111,7 +110,6 @@ public partial class SettingsView : UserControl
         shell.Guard(() => shell.Integration?.ClearStartupDefault(shell.Settings.Root));
         await shell.CheckGameAsync();
     }
-    private void Back(object sender, RoutedEventArgs e) => shell.OpenLibrary();
     private void Smaller(object sender, RoutedEventArgs e) => shell.Zoom(-10);
     private void Larger(object sender, RoutedEventArgs e) => shell.Zoom(10);
     private void ResetZoom(object sender, RoutedEventArgs e) => shell.Zoom(0);
