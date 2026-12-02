@@ -644,6 +644,94 @@
     <Setter Property="Padding" Value="8,0"/>
     <Setter Property="Height" Value="22"/>
   </Style>
+  <!-- A small count beside a label that needs attention. -->
+  <Style x:Key="Badge" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource Warning}"/>
+    <Setter Property="CornerRadius" Value="9"/>
+    <Setter Property="MinWidth" Value="18"/>
+    <Setter Property="Height" Value="18"/>
+    <Setter Property="Padding" Value="5,0"/>
+    <Setter Property="TextElement.Foreground" Value="{StaticResource OnAccent}"/>
+    <Setter Property="TextElement.FontSize" Value="{StaticResource LabelSize}"/>
+    <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style TargetType="ui:Meter">
+    <Setter Property="Height" Value="6"/>
+    <Setter Property="Fill" Value="{StaticResource Accent}"/>
+    <Setter Property="Track" Value="{StaticResource WarningLine}"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+  </Style>
+
+  <!-- Map tiles: a photo with its caption, and the list entry that selects one. -->
+  <Style TargetType="ui:MapTile">
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ui:MapTile">
+          <Grid>
+            <Border CornerRadius="{StaticResource Radius}" Background="{StaticResource Raised}"/>
+            <ui:Icon x:Name="Placeholder" Data="{StaticResource IconMap}" Size="18" Foreground="{StaticResource Subtle}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+            <Border x:Name="Picture" CornerRadius="{StaticResource Radius}">
+              <Border.Background>
+                <ImageBrush ImageSource="{Binding Photo,RelativeSource={RelativeSource TemplatedParent}}" Stretch="UniformToFill"/>
+              </Border.Background>
+            </Border>
+            <Border CornerRadius="{StaticResource Radius}" Background="{StaticResource TileShade}"/>
+            <StackPanel VerticalAlignment="Bottom" Margin="8,0,8,6">
+              <TextBlock Text="{TemplateBinding Title}" FontSize="{StaticResource CaptionSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="Detail" Text="{TemplateBinding Caption}" FontSize="{StaticResource LabelSize}" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <Border x:Name="Edge" CornerRadius="{StaticResource Radius}" BorderThickness="1" BorderBrush="{StaticResource Line}"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Photo" Value="{x:Null}">
+              <Setter TargetName="Placeholder" Property="Visibility" Value="Visible"/>
+            </Trigger>
+            <Trigger Property="Caption" Value="">
+              <Setter TargetName="Detail" Property="Visibility" Value="Collapsed"/>
+            </Trigger>
+            <Trigger Property="IsWaiting" Value="True">
+              <Setter TargetName="Picture" Property="Opacity" Value=".4"/>
+              <Setter TargetName="Edge" Property="BorderBrush" Value="{StaticResource Warning}"/>
+              <Setter TargetName="Detail" Property="Foreground" Value="{StaticResource WarningText}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="TileItem" TargetType="ListBoxItem">
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+    <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusInset}"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Grid Background="Transparent" Margin="{TemplateBinding Padding}">
+            <ContentPresenter/>
+            <Border x:Name="Veil" CornerRadius="{StaticResource Radius}" Background="{StaticResource Hover}" Opacity="0"/>
+            <Border x:Name="Ring" CornerRadius="{StaticResource Radius}" BorderThickness="2" BorderBrush="{StaticResource Accent}" Visibility="Collapsed"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Trigger.EnterActions>
+                <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Veil" Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource FastDuration}"/></Storyboard></BeginStoryboard>
+              </Trigger.EnterActions>
+              <Trigger.ExitActions>
+                <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Veil" Storyboard.TargetProperty="Opacity" To="0" Duration="{StaticResource SlowDuration}"/></Storyboard></BeginStoryboard>
+              </Trigger.ExitActions>
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Ring" Property="Visibility" Value="Visible"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
   <Style x:Key="Avatar" TargetType="Border">
     <Setter Property="Background" Value="{StaticResource Raised}"/>
     <Setter Property="CornerRadius" Value="{StaticResource Radius}"/>

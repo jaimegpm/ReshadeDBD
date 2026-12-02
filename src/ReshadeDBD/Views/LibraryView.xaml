@@ -37,6 +37,7 @@
                   <TextBlock Text="{Binding Initials}" FontSize="{StaticResource LabelSize}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <views:EffectBadge DockPanel.Dock="Right" Entry="{Binding Pack}" Audit="{Binding Audit,RelativeSource={RelativeSource AncestorType=views:LibraryView}}" Size="15" Margin="8,0,0,0"/>
+                <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" VerticalAlignment="Center" Fill="{StaticResource Warning}" Visibility="{Binding AttentionVisibility}" ToolTip="{Binding Attention}" AutomationProperties.Name="{Binding Attention}"/>
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="{Binding Pack.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                   <TextBlock Text="{Binding Count}" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Subtle}"/>
@@ -53,10 +54,19 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
         <RowDefinition/>
       </Grid.RowDefinitions>
       <DockPanel Margin="0,0,0,18">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="MapsButton" ui:Ui.Icon="{StaticResource IconMap}" Click="MapsClick" Margin="0,0,8,0" ToolTip="Choose the preset each map uses" AutomationProperties.Name="Maps">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Maps" VerticalAlignment="Center"/>
+              <Border x:Name="MapsBadge" Style="{StaticResource Badge}" Margin="8,0,0,0" VerticalAlignment="Center">
+                <TextBlock x:Name="MapsBadgeText" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </StackPanel>
+          </Button>
           <Button x:Name="PackEffectsButton" Style="{StaticResource Attention}" ui:Ui.Icon="{StaticResource IconAlert}" Click="PackEffects" Margin="0,0,8,0"/>
           <Button Content="Add presets" ui:Ui.Icon="{StaticResource IconFilePlus}" Click="AddPresets"/>
           <Button x:Name="PackMenuButton" Style="{StaticResource Square}" ui:Ui.Icon="{StaticResource IconMore}" Margin="8,0,0,0" Click="PackMenuClick" ToolTip="Pack actions" AutomationProperties.Name="Pack actions"/>
@@ -68,7 +78,19 @@
       </DockPanel>
       <ui:Notice x:Name="Message" Grid.Row="1" IsClosable="True" Visibility="Collapsed" Margin="0,0,0,16" AutomationProperties.LiveSetting="Polite"/>
 
-      <Grid Grid.Row="2">
+      <!-- Maps on the pack default and presets no map uses. -->
+      <Border x:Name="CoverageCard" Grid.Row="2" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,0,0,16" Visibility="Collapsed">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Review" ui:Ui.Icon="{StaticResource IconMap}" Click="MapsClick" VerticalAlignment="Center" Margin="20,0,0,0"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="CoverageTitle" Style="{StaticResource BodyStrong}"/>
+            <ui:Meter x:Name="CoverageMeter" Margin="0,8"/>
+            <TextBlock x:Name="CoverageDetail" Style="{StaticResource Secondary}" Foreground="{StaticResource WarningText}"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <Grid Grid.Row="3">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="288"/>
           <ColumnDefinition Width="20"/>
@@ -91,6 +113,9 @@
                       <Border DockPanel.Dock="Left" Width="52" Height="32" CornerRadius="{StaticResource RadiusSmall}" Background="{StaticResource Raised}" Margin="0,0,12,0">
                         <Grid>
                           <TextBlock Text="{Binding Initial}" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Subtle}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                          <Border CornerRadius="{StaticResource RadiusSmall}" BorderBrush="{StaticResource WarningLine}" BorderThickness="1" Background="{StaticResource Raised}" Visibility="{Binding UnlinkedVisibility}">
+                            <ui:Icon Data="{StaticResource IconLink}" Size="14" Foreground="{StaticResource WarningText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                          </Border>
                           <Border CornerRadius="{StaticResource RadiusSmall}">
                             <Border.Background>
                               <ImageBrush ImageSource="{Binding Photo,Converter={StaticResource Thumbnail}}" Stretch="UniformToFill"/>
@@ -104,7 +129,18 @@
                       </StackPanel>
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding Detail}" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Subtle}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Detail}" FontSize="{StaticResource CaptionSize}" TextTrimming="CharacterEllipsis">
+                          <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                              <Setter Property="Foreground" Value="{StaticResource Subtle}"/>
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding UnlinkedVisibility}" Value="Visible">
+                                  <Setter Property="Foreground" Value="{StaticResource WarningText}"/>
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBlock.Style>
+                        </TextBlock>
                       </StackPanel>
                     </DockPanel>
                   </DataTemplate>
@@ -123,16 +159,7 @@
           <StackPanel x:Name="Detail">
             <Grid x:Name="Stage" SizeChanged="StageSized">
               <Border x:Name="Scene" CornerRadius="{StaticResource RadiusCard}" Background="{StaticResource Pane}"/>
-              <Border CornerRadius="{StaticResource RadiusCard}" IsHitTestVisible="False">
-                <Border.Background>
-                  <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Color="#66000000" Offset="0"/>
-                    <GradientStop Color="#00000000" Offset=".3"/>
-                    <GradientStop Color="#00000000" Offset=".72"/>
-                    <GradientStop Color="#73000000" Offset="1"/>
-                  </LinearGradientBrush>
-                </Border.Background>
-              </Border>
+              <Border CornerRadius="{StaticResource RadiusCard}" Background="{StaticResource SceneShade}" IsHitTestVisible="False"/>
               <Border Style="{StaticResource Chip}" Background="{StaticResource Veil}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Height="26">
                 <TextBlock Text="Original photo" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
               </Border>
@@ -150,6 +177,12 @@
               <Button x:Name="PreviewButton" Content="Preview" ui:Ui.Icon="{StaticResource IconEye}" Click="PreviewClick" Margin="0,0,8,8" ToolTip="Open this map with real ReShade effects"/>
               <Button x:Name="StartupButton" Style="{StaticResource Quiet}" ui:Ui.Icon="{StaticResource IconPin}" Click="StartupClick" Margin="0,0,0,8"/>
             </WrapPanel>
+            <ui:Notice x:Name="LinkNotice" Margin="0,8,0,0" Visibility="Collapsed">
+              <StackPanel Orientation="Horizontal">
+                <Button Content="Choose a map" ui:Ui.Icon="{StaticResource IconLink}" Click="LinkPreset"/>
+                <Button Style="{StaticResource Quiet}" Content="Not a map preset" Click="StandalonePreset" Margin="6,0,0,0" ToolTip="Keep it as a general preset and stop asking"/>
+              </StackPanel>
+            </ui:Notice>
             <ui:Notice x:Name="SetupNotice" Margin="0,8,0,0" Visibility="Collapsed">
               <Button Content="Open installation" Click="GameClick"/>
             </ui:Notice>

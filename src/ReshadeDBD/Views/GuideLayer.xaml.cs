@@ -13,7 +13,7 @@ public partial class GuideLayer : UserControl
         ("Choose a pack", "The active pack is the one the quick selector searches. Its presets appear beside it."),
         ("Import your folder", "Add a folder of presets as a new pack. Its files and subfolders are kept as they are."),
         ("Preview a preset", "Open a map with real ReShade effects. Switch photos, compare with the original or press F11 for full screen."),
-        ("Make it yours", "Settings holds your installation, the quick selector shortcut and the preset for each map.")];
+        ("Make it yours", "Settings holds your installation and the quick selector shortcut. Each pack chooses the preset for every map under Maps.")];
     public GuideLayer()
     {
         InitializeComponent();

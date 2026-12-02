@@ -158,6 +158,7 @@ public partial class MainWindow : Window
             fullAudit = false;
             changedPresets.Clear();
             Library.UseCatalog(result.catalog);
+            if (MapsPage.IsVisible) MapsPage.Reload();
             if (Game != null && Game.Root != Settings.Current.GameFolder)
                 Settings.Change(s => s with { GameFolder = Game.Root });
             DetectionError = null;
@@ -308,6 +309,7 @@ public partial class MainWindow : Window
     {
         if (!IsVisible && severity >= Severity.Warning) tray.Notify(message.Length == 0 ? title : title + " " + message);
         if (SettingsPage.IsVisible) SettingsPage.Show(severity, title, message);
+        else if (MapsPage.IsVisible) MapsPage.Show(severity, title, message);
         else LibraryPage.Show(severity, title, message);
     }
 
@@ -326,17 +328,26 @@ public partial class MainWindow : Window
 
     public void OpenSettings(int section = 0)
     {
-        if (Guide.IsVisible)
-            Guide.End();
-        LibraryPage.Visibility = Visibility.Collapsed;
-        SettingsPage.Visibility = Visibility.Visible;
+        ShowPage(SettingsPage);
         SettingsPage.Open(this, section);
+    }
+    // Opens the maps of the active pack, optionally ready to link one preset to a map.
+    public void OpenMaps(Preset? link = null)
+    {
+        ShowPage(MapsPage);
+        MapsPage.Open(this, link);
     }
     public void OpenLibrary()
     {
-        if (SettingsPage.IsVisible) LibraryPage.CatalogChanged();
-        SettingsPage.Visibility = Visibility.Collapsed;
-        LibraryPage.Visibility = Visibility.Visible;
+        if (!LibraryPage.IsVisible) LibraryPage.CatalogChanged();
+        ShowPage(LibraryPage);
+    }
+    private void ShowPage(UIElement page)
+    {
+        if (Guide.IsVisible && page != LibraryPage)
+            Guide.End();
+        foreach (var other in new UIElement[] { LibraryPage, SettingsPage, MapsPage })
+            other.Visibility = other == page ? Visibility.Visible : Visibility.Collapsed;
     }
     public void ShowLibraryWindow()
     {

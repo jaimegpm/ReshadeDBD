@@ -4,13 +4,15 @@ namespace ReshadeDBD.Library;
 
 internal static class MapThumbnail
 {
-    public static BitmapImage Load(string path)
+    public const int ThumbnailWidth = 160, SceneWidth = 1280;
+
+    public static BitmapImage Load(string path, int width = ThumbnailWidth)
     {
         using var stream = File.OpenRead(path);
         var image = new BitmapImage();
         image.BeginInit();
         image.CacheOption = BitmapCacheOption.OnLoad;
-        image.DecodePixelWidth = 160;
+        image.DecodePixelWidth = width;
         image.StreamSource = stream;
         image.EndInit();
         image.Freeze();

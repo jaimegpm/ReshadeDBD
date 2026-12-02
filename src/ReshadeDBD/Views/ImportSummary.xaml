@@ -1,0 +1,51 @@
+<UserControl x:Class="ReshadeDBD.Views.ImportSummary"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:ReshadeDBD.Controls" xmlns:s="clr-namespace:ReshadeDBD.Selector" Focusable="False">
+  <UserControl.Resources>
+    <s:ThumbnailConverter x:Key="Thumbnail"/>
+  </UserControl.Resources>
+  <StackPanel>
+    <TextBlock x:Name="Matched" Style="{StaticResource Body}"/>
+    <ui:Meter x:Name="Share" Margin="0,10,0,0"/>
+
+    <StackPanel x:Name="MapsSection" Margin="0,20,0,0">
+      <DockPanel Margin="0,0,0,8">
+        <ui:Icon DockPanel.Dock="Left" Data="{StaticResource IconMap}" Foreground="{StaticResource WarningText}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+        <TextBlock x:Name="MapsTitle" Style="{StaticResource BodyStrong}" VerticalAlignment="Center"/>
+      </DockPanel>
+      <ItemsControl x:Name="Maps" Focusable="False" Margin="0,0,-6,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="5"/>
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <ui:MapTile Photo="{Binding Photo,Converter={StaticResource Thumbnail}}" Title="{Binding Name}" IsWaiting="True" Height="58" Margin="0,0,6,6" ToolTip="{Binding Name}"/>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock x:Name="MoreMaps" Style="{StaticResource Secondary}"/>
+    </StackPanel>
+
+    <StackPanel x:Name="PresetsSection" Margin="0,18,0,0">
+      <DockPanel Margin="0,0,0,8">
+        <ui:Icon DockPanel.Dock="Left" Data="{StaticResource IconLink}" Foreground="{StaticResource WarningText}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+        <TextBlock x:Name="PresetsTitle" Style="{StaticResource BodyStrong}" VerticalAlignment="Center"/>
+      </DockPanel>
+      <ItemsControl x:Name="Presets" Focusable="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Background="{StaticResource Pane}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="{StaticResource Radius}" Padding="12,0" Height="38" Margin="0,0,0,4">
+              <DockPanel>
+                <ui:Icon DockPanel.Dock="Left" Data="{StaticResource IconFile}" Foreground="{StaticResource Subtle}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Guess}" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource AccentText}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+              </DockPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock x:Name="MorePresets" Style="{StaticResource Secondary}"/>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

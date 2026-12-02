@@ -17,7 +17,6 @@ public partial class SettingsView : UserControl
         "How ReshadeDBD starts and looks on this PC.",
         "Your game, its ReShade runtime and the preset it starts with.",
         "A search bar that opens over the game. Type a map and press Enter. It searches the active pack only.",
-        "The preset each map uses in the active pack. Maps without one use the pack default.",
         "Version, updates and the guided setup."
     ];
     private MainWindow shell = null!;
@@ -28,7 +27,6 @@ public partial class SettingsView : UserControl
     {
         shell = window;
         Message.Visibility = Visibility.Collapsed;
-        if (section == 3 && section == Sections.SelectedIndex) Assignments.Open(shell);
         Sections.SelectedIndex = section;
         VersionText.Text = "Version " + typeof(SettingsView).Assembly.GetName().Version!.ToString(3);
         Refresh();
@@ -65,7 +63,6 @@ public partial class SettingsView : UserControl
         StartupRow.Description = startup == null ? "ReShade starts with the preset you used last." : Path.GetFileNameWithoutExtension(startup) + " loads every time the game starts.";
         ClearStartup.Visibility = startup == null ? Visibility.Collapsed : Visibility.Visible;
         if (Sections.SelectedIndex == 2) SelectorSettings.ShowOptions(shell);
-        if (Sections.SelectedIndex == 3) Assignments.Open(shell);
     }
 
     private void SectionChanged(object sender, SelectionChangedEventArgs e)
@@ -78,12 +75,10 @@ public partial class SettingsView : UserControl
         General.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
         Installation.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
         SelectorSettings.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
-        Assignments.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
-        About.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
+        About.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
         Message.Visibility = Visibility.Collapsed;
         Page.ScrollToTop();
         if (shell != null && index == 2) SelectorSettings.ShowOptions(shell);
-        if (shell != null && index == 3) Assignments.Open(shell);
     }
 
     private void ChangeGameClick(object sender, RoutedEventArgs e)

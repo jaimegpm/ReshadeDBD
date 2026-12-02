@@ -11,6 +11,10 @@ internal static class Dialog
     public static bool Confirm(Window owner, string title, string message, string action) =>
         Show(owner, title, new TextBlock { Text = message, Style = (Style)owner.FindResource("Body") }, action, null, true) == true;
 
+    // Presents custom content with a main action and a way to leave it for later.
+    public static bool Offer(Window owner, string title, UIElement content, string action, string later, double width) =>
+        Show(owner, title, content, action, null, true, later, width) == true;
+
     public static void Alert(Window owner, string title, string message) =>
         Show(owner, title, new TextBlock { Text = message, Style = (Style)owner.FindResource("Body") }, "OK", null, false);
 
@@ -32,14 +36,14 @@ internal static class Dialog
         return Show(owner, title, body, action, field, true) == true ? field.Text : null;
     }
 
-    private static bool? Show(Window owner, string title, UIElement content, string action, TextBox? field, bool cancellable)
+    private static bool? Show(Window owner, string title, UIElement content, string action, TextBox? field, bool cancellable, string cancelLabel = "Cancel", double width = 420)
     {
         var scale = owner is MainWindow shell ? shell.Settings.Current.Zoom / 100d : 1;
         var dialog = new Window
         {
             Owner = owner,
             Title = title,
-            Width = 420 * scale,
+            Width = width * scale,
             SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize,
             ShowInTaskbar = false,
@@ -52,7 +56,7 @@ internal static class Dialog
         main.Children.Add(heading);
         main.Children.Add(content);
 
-        var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 0, 8, 0), MinWidth = 96 };
+        var cancel = new Button { Content = cancelLabel, IsCancel = true, Margin = new Thickness(0, 0, 8, 0), MinWidth = 96 };
         var accept = new Button { Content = action, IsDefault = true, Style = (Style)owner.FindResource("Primary"), MinWidth = 96 };
         accept.Click += (_, _) => dialog.DialogResult = true;
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };

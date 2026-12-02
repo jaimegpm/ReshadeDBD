@@ -13,6 +13,16 @@
   <SolidColorBrush x:Key="Selected" Color="#1fffffff"/>
   <SolidColorBrush x:Key="Scrim" Color="#b8000000"/>
   <SolidColorBrush x:Key="Veil" Color="#c40d0d0d"/>
+  <LinearGradientBrush x:Key="SceneShade" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#66000000" Offset="0"/>
+    <GradientStop Color="#00000000" Offset=".3"/>
+    <GradientStop Color="#00000000" Offset=".68"/>
+    <GradientStop Color="#80000000" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="TileShade" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#00000000" Offset=".35"/>
+    <GradientStop Color="#d9000000" Offset="1"/>
+  </LinearGradientBrush>
 
   <!-- Hairlines: a quiet separator, a control edge and a strong edge. -->
   <SolidColorBrush x:Key="Line" Color="#0dffffff"/>
