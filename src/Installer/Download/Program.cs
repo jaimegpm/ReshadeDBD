@@ -21,7 +21,12 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            Console.WriteLine(ex is OperationCanceledException ? "The connection timed out. Please try again." : ex.Message);
+            Console.WriteLine(ex switch
+            {
+                OperationCanceledException => "The connection timed out. Please try again.",
+                HttpRequestException => "Could not connect to GitHub. Check your internet connection and try again.",
+                _ => ex.Message
+            });
             return 1;
         }
     }

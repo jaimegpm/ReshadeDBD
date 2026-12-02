@@ -80,7 +80,7 @@ Function LeaveDirectory
 FunctionEnd
 
 Function CheckDirectory
-  nsExec::ExecToStack '"$PLUGINSDIR\ReleaseDownload.exe" folder "$INSTDIR\."'
+  nsExec::ExecToStack /OEM '"$PLUGINSDIR\ReleaseDownload.exe" folder "$INSTDIR\."'
   Pop $0
   Pop $1
   ${If} $0 != 0
@@ -94,7 +94,7 @@ Section
   Call CheckDirectory
 download:
   DetailPrint "Downloading the latest Windows release..."
-  nsExec::ExecToStack '"$PLUGINSDIR\ReleaseDownload.exe" download "$PLUGINSDIR\ReleaseSetup.exe"'
+  nsExec::ExecToStack /OEM '"$PLUGINSDIR\ReleaseDownload.exe" download "$PLUGINSDIR\ReleaseSetup.exe"'
   Pop $0
   Pop $1
   ${If} $0 != 0
@@ -103,7 +103,7 @@ download:
     Abort
   ${EndIf}
   DetailPrint "Installing ReshadeDBD..."
-  nsExec::ExecToStack '"$PLUGINSDIR\ReleaseDownload.exe" install "$INSTDIR\." "$PLUGINSDIR\ReleaseSetup.exe"'
+  nsExec::ExecToStack /OEM '"$PLUGINSDIR\ReleaseDownload.exe" install "$INSTDIR\." "$PLUGINSDIR\ReleaseSetup.exe"'
   Pop $0
   Pop $1
   ${If} $0 != 0

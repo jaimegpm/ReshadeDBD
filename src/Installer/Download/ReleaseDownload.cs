@@ -19,7 +19,7 @@ internal static class ReleaseDownload
         var repository = new Uri(repo);
         var endpoint = "https://api.github.com/repos" + repository.AbsolutePath + "/releases/latest";
         using var metadata = await client.GetAsync(endpoint);
-        metadata.EnsureSuccessStatusCode();
+        VerifyResponse(metadata);
         using var json = await metadata.Content.ReadAsStreamAsync();
         var release = new DataContractJsonSerializer(typeof(Release)).ReadObject(json) as Release;
         var asset = release?.Assets?.SingleOrDefault(a => a.Name == SetupAsset);
@@ -40,7 +40,7 @@ internal static class ReleaseDownload
     private static async Task SaveAsync(HttpClient client, Asset asset, string destination)
     {
         using var response = await client.GetAsync(asset.Url, HttpCompletionOption.ResponseHeadersRead);
-        response.EnsureSuccessStatusCode();
+        VerifyResponse(response);
         using var input = await response.Content.ReadAsStreamAsync();
         using var hash = SHA256.Create();
         using var output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None);
@@ -62,6 +62,12 @@ internal static class ReleaseDownload
         var actual = BitConverter.ToString(hash.Hash!).Replace("-", "");
         if (received != asset.Size || !string.Equals(asset.Digest!.Substring(7), actual, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("The download did not match the published release. Please try again.");
+    }
+
+    private static void VerifyResponse(HttpResponseMessage response)
+    {
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidDataException($"GitHub returned HTTP {(int)response.StatusCode}. Try again later.");
     }
 
     [DataContract]
