@@ -48,7 +48,15 @@ internal static class InstallFolder
             var target = Path.GetFullPath(path).TrimEnd('\\');
             var previous = RegisteredLocation();
             CloseRunningApp();
-            using var installer = Process.Start(new ProcessStartInfo(setup, $"--silent --installto \"{target}\"") { UseShellExecute = false });
+            using var installer = Process.Start(new ProcessStartInfo(setup, $"--silent --installto \"{target}\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            });
+            installer.BeginOutputReadLine();
+            installer.BeginErrorReadLine();
             installer.WaitForExit();
             if (installer.ExitCode != 0 || !Same(target, RegisteredLocation()) || !IsInstallation(target))
                 throw new IOException("Windows could not install ReshadeDBD. Check free space and write access to the selected folder and try again.");
