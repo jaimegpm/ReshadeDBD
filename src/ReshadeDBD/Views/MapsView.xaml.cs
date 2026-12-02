@@ -238,9 +238,9 @@ public partial class MapsView : UserControl
         Reload();
     }
 
-    private void AddMap(object sender, RoutedEventArgs e)
+    private async void AddMap(object sender, RoutedEventArgs e)
     {
-        var name = Dialog.Ask(shell, "Add map", "Map name", "", "Add")?.Trim();
+        var name = (await Dialog.AskAsync(shell, "Add map", "Map name", "", "Add"))?.Trim();
         if (string.IsNullOrEmpty(name)) return;
         var existing = coverage.Index.Maps.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         if (existing == null)

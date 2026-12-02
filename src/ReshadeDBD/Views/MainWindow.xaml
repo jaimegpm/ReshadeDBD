@@ -9,16 +9,19 @@
   </WindowChrome.WindowChrome>
   <DockPanel x:Name="Frame" SizeChanged="FrameChanged">
     <v:AppTitleBar DockPanel.Dock="Top"/>
-    <ScrollViewer x:Name="Viewport" Background="{StaticResource Ground}" SizeChanged="ViewportChanged" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" CanContentScroll="False">
-      <Grid x:Name="Workspace" MinWidth="900" MinHeight="560">
-        <Grid.LayoutTransform>
-          <ScaleTransform x:Name="UiScale"/>
-        </Grid.LayoutTransform>
-        <v:LibraryView x:Name="LibraryPage"/>
-        <v:SettingsView x:Name="SettingsPage" Visibility="Collapsed"/>
-        <v:MapsView x:Name="MapsPage" Visibility="Collapsed"/>
-        <v:GuideLayer x:Name="Guide" Visibility="Collapsed"/>
-      </Grid>
-    </ScrollViewer>
+    <Grid>
+      <ScrollViewer x:Name="Viewport" Background="{StaticResource Ground}" SizeChanged="ViewportChanged" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" CanContentScroll="False">
+        <Grid x:Name="Workspace" MinWidth="900" MinHeight="560">
+          <Grid.LayoutTransform>
+            <ScaleTransform x:Name="UiScale"/>
+          </Grid.LayoutTransform>
+          <v:LibraryView x:Name="LibraryPage"/>
+          <v:SettingsView x:Name="SettingsPage" Visibility="Collapsed"/>
+          <v:MapsView x:Name="MapsPage" Visibility="Collapsed"/>
+          <v:GuideLayer x:Name="Guide" Visibility="Collapsed"/>
+        </Grid>
+      </ScrollViewer>
+      <v:ModalLayer x:Name="Modal" Backdrop="{Binding ElementName=Viewport}" LayoutTransform="{Binding LayoutTransform, ElementName=Workspace}"/>
+    </Grid>
   </DockPanel>
 </Window>

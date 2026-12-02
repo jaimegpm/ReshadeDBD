@@ -62,7 +62,7 @@ public partial class PreviewWindow : Window
         var directory = Directory.GetParent(session)!;
         directory.Create();
         File.WriteAllText(Path.Combine(directory.FullName, "viewer-error.txt"), ex.ToString());
-        Views.Dialog.Alert(this, "The preview stopped", ex.Message);
+        MessageBox.Show(this, ex.Message, "The preview stopped", MessageBoxButton.OK, MessageBoxImage.Warning);
         Close();
     }
 

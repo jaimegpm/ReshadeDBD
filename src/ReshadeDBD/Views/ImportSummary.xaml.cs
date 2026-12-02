@@ -36,8 +36,8 @@ public partial class ImportSummary : UserControl
     }
 
     // Returns true when the user chooses to review the pack now.
-    public static bool Review(Window owner, Pack pack, PackCoverage coverage) =>
-        Dialog.Offer(owner, pack.Name + " is ready", new ImportSummary(coverage), "Review " + Count(coverage.Attention, "item"), "Later", DialogWidth);
+    public static Task<bool> ReviewAsync(MainWindow shell, Pack pack, PackCoverage coverage) =>
+        Dialog.OfferAsync(shell, pack.Name + " is ready", new ImportSummary(coverage), "Review " + Count(coverage.Attention, "item"), DialogWidth);
 
     private static string Count(int number, string noun) => number == 1 ? "1 " + noun : $"{number} {noun}s";
 

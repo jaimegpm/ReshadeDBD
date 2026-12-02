@@ -21,7 +21,7 @@ public partial class MainWindow : Window
     public PresetLibrary Library { get; }
     public GameInstallation? Game { get; private set; }
     public ReShadeInstallation? Integration { get; private set; }
-    public ReleaseUpdates Updates { get; } = ReleaseUpdates.ForInstallation();
+    public ReleaseUpdates Updates { get; }
     public EffectAudit Audit { get; private set; } = new();
     public event Action? AuditUpdated;
     public string? DetectionError { get; private set; }
@@ -35,6 +35,8 @@ public partial class MainWindow : Window
     private readonly PreviewController viewer;
     private readonly DispatcherTimer updateTimer = new(DispatcherPriority.Background) { Interval = ReleaseUpdates.Interval };
     private bool exiting;
+    private bool offering;
+    private string? offeredUpdate;
     private bool switching;
     private readonly SemaphoreSlim switchGate = new(1, 1);
     private RawShortcuts? raw;
@@ -45,11 +47,13 @@ public partial class MainWindow : Window
     private QuickSelectorWindow? selector;
     private Task? startup;
 
-    public MainWindow(SettingsStore settings, PresetLibrary library)
+    public MainWindow(SettingsStore settings, PresetLibrary library, ReleaseUpdates? updates = null)
     {
         Settings = settings;
         Library = library;
+        Updates = updates ?? ReleaseUpdates.ForInstallation();
         InitializeComponent();
+        Updates.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ReleaseUpdates.State)) OfferUpdate(); };
         updateTimer.Tick += (_, _) => _ = Updates.CheckAsync();
         monitor = new EffectFileMonitor(Dispatcher, changed => _ = CheckGameAsync(changed: changed));
         LibraryPage.Connect(this);
@@ -80,7 +84,7 @@ public partial class MainWindow : Window
         };
         PreviewKeyDown += (_, e) =>
         {
-            if (Guide.IsVisible && e.Key == Key.Escape)
+            if (Guide.IsVisible && !Modal.IsOpen && e.Key == Key.Escape)
             {
                 Guide.End();
                 e.Handled = true;
@@ -108,6 +112,23 @@ public partial class MainWindow : Window
         await CheckGameAsync();
     }
 
+    // Offers each release once per run, in a card that waits inside the hidden window until it is opened.
+    private async void OfferUpdate()
+    {
+        if (offering || exiting || Updates.State is not { HasDownload: true, Version: { } version } state || version == offeredUpdate) return;
+        offering = true;
+        offeredUpdate = version;
+        try
+        {
+            if (state.Phase == UpdatePhase.Ready || await Dialog.OfferUpdateAsync(this, version)) await HandleUpdateAsync();
+        }
+        finally
+        {
+            offering = false;
+            offeredUpdate = Updates.State.Version ?? offeredUpdate;
+        }
+    }
+
     internal async Task HandleUpdateAsync()
     {
         if (exiting || Updates.State.IsBusy) return;
@@ -119,14 +140,14 @@ public partial class MainWindow : Window
         if (Updates.State.Phase == UpdatePhase.Available)
         {
             await Updates.DownloadAsync();
-            if (exiting || !IsActive) return;
+            if (exiting) return;
             if (Updates.State.Phase != UpdatePhase.Ready)
             {
                 Report(Updates.State.Description);
                 return;
             }
         }
-        if (Dialog.FinishUpdate(this, Updates.State.Version!) is bool reopen)
+        if (await Dialog.FinishUpdateAsync(this, Updates.State.Version!) is bool reopen && !exiting)
             Guard(() => { Updates.Apply(reopen); Exit(); });
     }
 
@@ -246,16 +267,18 @@ public partial class MainWindow : Window
         finally { switchGate.Release(); }
     }
 
-    public void SetStartupDefault(Preset preset)
+    public async Task SetStartupDefaultAsync(Preset preset)
     {
         if (Game?.Configured != true || Integration == null)
             return;
-        if (!Dialog.Confirm(this, "Use at game launch", $"Start Dead by Daylight with {preset.Name}? You can still switch presets during play, and ReShade keeps this choice for every launch.", "Use preset"))
+        var pack = Library.Active;
+        if (!await Dialog.ConfirmAsync(this, "Use at game launch", $"Start Dead by Daylight with {preset.Name}? You can still switch presets during play, and ReShade keeps this choice for every launch.", "Use preset"))
             return;
         Guard(() =>
         {
-            Integration.SetStartupDefault(preset, Library.Active, Settings.Root);
-            Integration = new ReShadeInstallation(Game!);
+            if (Game?.Configured != true || Integration == null) return;
+            Integration.SetStartupDefault(preset, pack, Settings.Root);
+            Integration = new ReShadeInstallation(Game);
             LibraryPage.CatalogChanged();
             Announce(Severity.Success, preset.Name + " will load when the game starts");
             SettingsPage.Refresh();

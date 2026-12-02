@@ -12,7 +12,8 @@ public partial class UpdateButton : Button
 
     private async void UpdateClick(object sender, RoutedEventArgs e)
     {
-        if (Window.GetWindow(this) is MainWindow shell) await shell.HandleUpdateAsync();
+        // The button rests while a card waits for an answer.
+        if (Window.GetWindow(this) is MainWindow { Modal.IsOpen: false } shell) await shell.HandleUpdateAsync();
     }
 
     private void StateChanged(object sender, DependencyPropertyChangedEventArgs e)

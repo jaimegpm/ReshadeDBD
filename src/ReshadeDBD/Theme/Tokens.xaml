@@ -13,6 +13,9 @@
   <SolidColorBrush x:Key="Selected" Color="#1fffffff"/>
   <SolidColorBrush x:Key="Scrim" Color="#b8000000"/>
   <SolidColorBrush x:Key="Veil" Color="#c40d0d0d"/>
+  <!-- The page behind a card that waits for an answer: dimmed and out of focus. -->
+  <SolidColorBrush x:Key="Backdrop" Color="#8c0d0d0d"/>
+  <BlurEffect x:Key="BackdropBlur" Radius="18" RenderingBias="Performance"/>
   <LinearGradientBrush x:Key="SceneShade" StartPoint="0,0" EndPoint="0,1">
     <GradientStop Color="#66000000" Offset="0"/>
     <GradientStop Color="#00000000" Offset=".3"/>

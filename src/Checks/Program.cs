@@ -14,6 +14,12 @@ if (args is ["--map-settings", var screenshot])
     return;
 }
 
+if (args is ["--update-offer", ..])
+{
+    UpdateOfferChecks.Run(args.ElementAtOrDefault(1));
+    return;
+}
+
 if (args is ["--map-samples", var directory, var language])
 {
     MapDetectionChecks.Samples(directory, language);

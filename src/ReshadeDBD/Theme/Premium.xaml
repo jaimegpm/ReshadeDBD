@@ -449,6 +449,35 @@
     </Setter>
   </Style>
 
+  <!-- A check box for an option that applies when its card is accepted. -->
+  <Style x:Key="Check" TargetType="CheckBox">
+    <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="CheckBox">
+          <StackPanel Orientation="Horizontal" Background="Transparent">
+            <Border x:Name="Box" Width="18" Height="18" CornerRadius="5" BorderThickness="1" BorderBrush="{StaticResource StrongLine}" Background="{StaticResource Lifted}" VerticalAlignment="Center">
+              <ui:Icon x:Name="Mark" Data="{StaticResource IconCheck}" Size="12" Foreground="{StaticResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+            </Border>
+            <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource HoverLine}"/>
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Box" Property="Background" Value="{StaticResource Accent}"/>
+              <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}"/>
+              <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- Segmented choices: radio buttons inside a SegmentedGroup border. -->
   <Style x:Key="SegmentedGroup" TargetType="Border">
     <Setter Property="Background" Value="{StaticResource Ground}"/>
@@ -628,6 +657,14 @@
     <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
+  </Style>
+  <!-- A card that waits for an answer over the page. -->
+  <Style x:Key="ModalCard" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource Pane}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource StrongLine}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusOverlay}"/>
+    <Setter Property="Padding" Value="24,22"/>
   </Style>
   <Style x:Key="KeyCap" TargetType="Border">
     <Setter Property="Background" Value="{StaticResource Raised}"/>

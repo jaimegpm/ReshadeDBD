@@ -60,32 +60,33 @@ internal static class UpdateChecks
         await reopened.CheckAsync();
         check(manager.Checks == count, "closing the app prevents further update work");
     }
+}
 
-    private sealed class ReleaseFeed(string folder) : UpdateManager(folder, locator: new TestVelopackLocator("ReshadeDBD.Desktop", "1.0.0", folder))
+// A release feed the checks script: what is published, what is staged and whether the network answers.
+internal sealed class ReleaseFeed(string folder) : UpdateManager(folder, locator: new TestVelopackLocator("ReshadeDBD.Desktop", "1.0.0", folder))
+{
+    internal TaskCompletionSource? Wait { get; set; }
+    internal UpdateInfo? Next { get; set; }
+    internal VelopackAsset? Pending { get; set; }
+    internal bool Offline { get; set; }
+    internal int Checks { get; private set; }
+    internal int Downloads { get; private set; }
+    public override bool IsInstalled => true;
+    public override VelopackAsset? UpdatePendingRestart => Pending;
+
+    public override async Task<UpdateInfo?> CheckForUpdatesAsync()
     {
-        internal TaskCompletionSource? Wait { get; set; }
-        internal UpdateInfo? Next { get; set; }
-        internal VelopackAsset? Pending { get; set; }
-        internal bool Offline { get; set; }
-        internal int Checks { get; private set; }
-        internal int Downloads { get; private set; }
-        public override bool IsInstalled => true;
-        public override VelopackAsset? UpdatePendingRestart => Pending;
+        Checks++;
+        if (Wait != null) await Wait.Task;
+        if (Offline) throw new IOException("Offline");
+        return Next;
+    }
 
-        public override async Task<UpdateInfo?> CheckForUpdatesAsync()
-        {
-            Checks++;
-            if (Wait != null) await Wait.Task;
-            if (Offline) throw new IOException("Offline");
-            return Next;
-        }
-
-        public override Task DownloadUpdatesAsync(UpdateInfo updates, Action<int>? progress = null, CancellationToken cancelToken = default)
-        {
-            Downloads++;
-            if (Offline) throw new IOException("Offline");
-            Pending = updates.TargetFullRelease;
-            return Task.CompletedTask;
-        }
+    public override Task DownloadUpdatesAsync(UpdateInfo updates, Action<int>? progress = null, CancellationToken cancelToken = default)
+    {
+        Downloads++;
+        if (Offline) throw new IOException("Offline");
+        Pending = updates.TargetFullRelease;
+        return Task.CompletedTask;
     }
 }

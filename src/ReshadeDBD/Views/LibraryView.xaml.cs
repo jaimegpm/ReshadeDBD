@@ -349,9 +349,9 @@ public partial class LibraryView : UserControl
         try { await shell.SwitchPresetAsync(Selected, 0, System.Windows.Input.ModifierKeys.None); }
         catch (Exception ex) { shell.Report(ex.Message); }
     }
-    private void StartupClick(object sender, RoutedEventArgs e)
+    private async void StartupClick(object sender, RoutedEventArgs e)
     {
-        if (Selected != null) shell.SetStartupDefault(Selected);
+        if (Selected != null) await shell.SetStartupDefaultAsync(Selected);
     }
     private void MapsClick(object sender, RoutedEventArgs e) => shell.OpenMaps();
     private void LinkPreset(object sender, RoutedEventArgs e) => shell.OpenMaps(Selected);
@@ -362,12 +362,13 @@ public partial class LibraryView : UserControl
     }
     private void SettingsClick(object sender, RoutedEventArgs e) => shell.OpenSettings();
     private void GameClick(object sender, RoutedEventArgs e) => shell.OpenSettings(1);
-    private void RenameClick(object sender, RoutedEventArgs e)
+    private async void RenameClick(object sender, RoutedEventArgs e)
     {
-        var name = Dialog.Ask(shell, "Rename pack", "Pack name", library.Active.Name);
+        var pack = library.Active;
+        var name = await Dialog.AskAsync(shell, "Rename pack", "Pack name", pack.Name);
         if (name == null)
             return;
-        shell.Guard(() => { library.Rename(library.Active.Id, name); RefreshPacks(); });
+        shell.Guard(() => { library.Rename(pack.Id, name); RefreshPacks(); });
     }
 
     private async void ImportClick(object sender, RoutedEventArgs e)
@@ -382,7 +383,7 @@ public partial class LibraryView : UserControl
             RefreshPacks();
             await shell.CheckGameAsync();
             Show(Severity.Success, $"Imported {Count(library.Presets(pack).Length)} into {pack.Name}", "The original files and folders are kept.");
-            if (coverage is { Attention: > 0 } && library.Active.Id == pack.Id && ImportSummary.Review(shell, pack, coverage))
+            if (coverage is { Attention: > 0 } && library.Active.Id == pack.Id && await ImportSummary.ReviewAsync(shell, pack, coverage))
                 shell.OpenMaps();
         }
         catch (Exception ex) { shell.Report(ex.Message); }
