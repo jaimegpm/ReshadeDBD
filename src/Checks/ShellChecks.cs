@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -9,8 +11,11 @@ using ReshadeDBD.Views;
 using ReshadeDBD.Windows;
 using Velopack;
 
-internal static class UpdateOfferChecks
+internal static class ShellChecks
 {
+    private const int NcHitTest = 0x84, NcLeftDown = 0xA1, NcLeftUp = 0xA2, Minimize = 8, Maximize = 9, Close = 20;
+    [DllImport("user32.dll")] private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
+
     internal static void Run(string? screenshots = null)
     {
         Exception? failure = null;
@@ -45,6 +50,27 @@ internal static class UpdateOfferChecks
                 Require(modal.Visibility == Visibility.Collapsed && shell.Viewport.Effect == null && feed.Downloads == 0, "Later must restore the page and leave the release for the title bar.");
                 Capture(shell, screenshots, "title-bar");
 
+                var bar = shell.Frame.Children.OfType<AppTitleBar>().Single();
+                var handle = new WindowInteropHelper(shell).Handle;
+                nint Hit(FrameworkElement part)
+                {
+                    var center = part.PointToScreen(new Point(part.ActualWidth / 2, part.ActualHeight / 2));
+                    return SendMessage(handle, NcHitTest, 0, ((int)center.Y << 16) | ((int)center.X & 0xFFFF));
+                }
+                void Click(int code)
+                {
+                    SendMessage(handle, NcLeftDown, code, 0);
+                    SendMessage(handle, NcLeftUp, code, 0);
+                }
+                Require(Hit(bar.Minimize) == Minimize && Hit(bar.Maximize) == Maximize && Hit(bar.Close) == Close && Hit(bar.AppUpdates) == 1,
+                    "Windows must see the drawn caption buttons as its own and the update button as content.");
+                Click(Maximize);
+                Wait(() => shell.WindowState == WindowState.Maximized);
+                Require(Hit(bar.Close) == Close, "The caption buttons must stay reachable in a maximized window.");
+                Click(Maximize);
+                Wait(() => shell.WindowState == WindowState.Normal);
+                Console.WriteLine("PASS  drawn caption buttons hit test as the native ones, and maximize and restore the window");
+
                 _ = shell.Updates.CheckAsync();
                 Wait(() => !shell.Updates.State.IsBusy);
                 Require(!modal.IsOpen && shell.Updates.State.Phase == UpdatePhase.Available, "A release the user postponed must not be offered again in the same run.");
@@ -57,7 +83,8 @@ internal static class UpdateOfferChecks
                 Press(modal.Dismiss);
                 Wait(() => !modal.IsOpen);
 
-                shell.Hide();
+                Click(Close);
+                Wait(() => !shell.IsVisible);
                 feed.Next = new(release with { Version = SemanticVersion.Parse("1.3.0") }, false);
                 _ = shell.Updates.CheckAsync();
                 Wait(() => modal.IsOpen);
@@ -76,7 +103,7 @@ internal static class UpdateOfferChecks
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         thread.Join();
-        if (failure != null) throw new InvalidOperationException("The update offer check failed.", failure);
+        if (failure != null) throw new InvalidOperationException("The shell check failed.", failure);
     }
 
     // Runs the dispatcher until the condition holds, so awaited work in the window can finish.

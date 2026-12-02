@@ -161,6 +161,54 @@
     <Setter Property="Height" Value="{StaticResource ControlHeight}"/>
     <Setter Property="Padding" Value="0"/>
   </Style>
+  <!-- Title bar: a compact action, the window title and the caption buttons, which dim with an inactive window. -->
+  <Style x:Key="TitleAction" TargetType="Button" BasedOn="{StaticResource Quiet}">
+    <Setter Property="Width" Value="{StaticResource TitleActionSize}"/>
+    <Setter Property="Height" Value="{StaticResource TitleActionSize}"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Padding" Value="0"/>
+  </Style>
+  <Style x:Key="TitleText" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource CaptionSize}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+        <Setter Property="Foreground" Value="{StaticResource Subtle}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+  <Style TargetType="ui:CaptionButton">
+    <Setter Property="Width" Value="{StaticResource CaptionButtonWidth}"/>
+    <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="HotBrush" Value="{StaticResource Hover}"/>
+    <Setter Property="DownBrush" Value="{StaticResource Pressed}"/>
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ui:CaptionButton">
+          <Border x:Name="Surface" Background="{TemplateBinding Background}">
+            <Path Data="{TemplateBinding Glyph}" Width="10" Height="10" Stroke="{TemplateBinding Foreground}" StrokeThickness="1" SnapsToDevicePixels="True" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsHot" Value="True">
+              <Setter TargetName="Surface" Property="Background" Value="{Binding HotBrush, RelativeSource={RelativeSource TemplatedParent}}"/>
+            </Trigger>
+            <Trigger Property="IsDown" Value="True">
+              <Setter TargetName="Surface" Property="Background" Value="{Binding DownBrush, RelativeSource={RelativeSource TemplatedParent}}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+        <Setter Property="Foreground" Value="{StaticResource Subtle}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
   <!-- Controls drawn over a photograph. -->
   <Style x:Key="Overlay" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
     <Setter Property="Background" Value="{StaticResource Veil}"/>

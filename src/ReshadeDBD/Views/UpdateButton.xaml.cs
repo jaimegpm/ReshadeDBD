@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using ReshadeDBD.Windows;
@@ -12,6 +13,12 @@ public partial class UpdateButton : Button
 
     private async void UpdateClick(object sender, RoutedEventArgs e)
     {
+        // A pointer click leaves no focus here, so the keyboard ring cannot come back when the window is activated again.
+        if (InputManager.Current.MostRecentInputDevice is not KeyboardDevice)
+        {
+            FocusManager.SetFocusedElement(FocusManager.GetFocusScope(this), null);
+            Keyboard.ClearFocus();
+        }
         // The button rests while a card waits for an answer.
         if (Window.GetWindow(this) is MainWindow { Modal.IsOpen: false } shell) await shell.HandleUpdateAsync();
     }

@@ -18,21 +18,6 @@ internal static class WindowPlacement
     [DllImport("user32.dll")] private static extern nint MonitorFromPoint(System.Drawing.Point point, uint flags);
     [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(nint monitor, int type, out uint x, out uint y);
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint window, int attr, ref int value, int size);
-    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint window, int attr, out Rect value, int size);
-
-    // The visible part of the native caption buttons in the bar's own units.
-    public static Size CaptionButtonsSize(FrameworkElement bar, Window window, double fallbackHeight)
-    {
-        var handle = new WindowInteropHelper(window).Handle;
-        if (handle != 0 && GetWindowRect(handle, out var frame) &&
-            DwmGetWindowAttribute(handle, 5, out var buttons, Marshal.SizeOf<Rect>()) == 0 && buttons.Right > buttons.Left)
-        {
-            var corner = bar.PointFromScreen(new Point(frame.Left + buttons.Left, frame.Top + buttons.Bottom));
-            if (corner.X > 0 && corner.X < bar.ActualWidth && corner.Y > 0)
-                return new Size(bar.ActualWidth - corner.X, corner.Y);
-        }
-        return new Size(3 * SystemParameters.WindowCaptionButtonWidth, fallbackHeight);
-    }
 
     public static Thickness MaximizedInset(Window window)
     {

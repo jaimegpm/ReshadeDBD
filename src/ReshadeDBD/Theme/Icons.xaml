@@ -41,4 +41,10 @@
   <StreamGeometry x:Key="IconPower">M12 2 V12 M18.36 6.64 A9 9 0 1 1 5.64 6.64</StreamGeometry>
   <StreamGeometry x:Key="IconLink">M9 17 H7 A5 5 0 0 1 7 7 H9 M15 7 H17 A5 5 0 0 1 17 17 H15 M8 12 H16</StreamGeometry>
   <StreamGeometry x:Key="IconExit">M9 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 H9 M16 17 L21 12 L16 7 M21 12 H9</StreamGeometry>
+
+  <!-- Caption glyphs on a 10 unit grid, drawn with a one pixel line. -->
+  <StreamGeometry x:Key="CaptionMinimize">M0 5.5 H10</StreamGeometry>
+  <StreamGeometry x:Key="CaptionMaximize">M2 0.5 H8 A1.5 1.5 0 0 1 9.5 2 V8 A1.5 1.5 0 0 1 8 9.5 H2 A1.5 1.5 0 0 1 0.5 8 V2 A1.5 1.5 0 0 1 2 0.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="CaptionRestore">M2 2.5 H6 A1.5 1.5 0 0 1 7.5 4 V8 A1.5 1.5 0 0 1 6 9.5 H2 A1.5 1.5 0 0 1 0.5 8 V4 A1.5 1.5 0 0 1 2 2.5 Z M2.8 0.5 H7 A2.5 2.5 0 0 1 9.5 3 V7.2</StreamGeometry>
+  <StreamGeometry x:Key="CaptionClose">M0.5 0.5 L9.5 9.5 M9.5 0.5 L0.5 9.5</StreamGeometry>
 </ResourceDictionary>

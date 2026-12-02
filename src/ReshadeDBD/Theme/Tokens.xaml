@@ -58,6 +58,9 @@
   <SolidColorBrush x:Key="DangerText" Color="#ff8095"/>
   <SolidColorBrush x:Key="DangerTint" Color="#17ff002a"/>
   <SolidColorBrush x:Key="DangerLine" Color="#4dff4d6a"/>
+  <!-- The close button takes the Windows caption red. -->
+  <SolidColorBrush x:Key="CloseHover" Color="#c42b1c"/>
+  <SolidColorBrush x:Key="ClosePressed" Color="#a3251a"/>
 
   <!-- Typography on the Windows type ramp. -->
   <FontFamily x:Key="BodyFont">Segoe UI Variable Text, Segoe UI</FontFamily>
@@ -75,9 +78,13 @@
   <CornerRadius x:Key="RadiusOverlay">14</CornerRadius>
   <CornerRadius x:Key="RadiusFocus">11</CornerRadius>
   <sys:Double x:Key="ControlHeight">34</sys:Double>
-  <sys:Double x:Key="TitleBarHeight">32</sys:Double>
-  <sys:Double x:Key="TitleActionSize">28</sys:Double>
-  <Thickness x:Key="TitleGlass">0,32,0,0</Thickness>
+  <!-- Title bar: its height, its actions, the app mark and the caption buttons. -->
+  <sys:Double x:Key="TitleBarHeight">40</sys:Double>
+  <sys:Double x:Key="TitleActionSize">30</sys:Double>
+  <sys:Double x:Key="TitleMarkSize">22</sys:Double>
+  <sys:Double x:Key="CaptionButtonWidth">46</sys:Double>
+  <Thickness x:Key="TitleActionGap">8,0</Thickness>
+  <Thickness x:Key="TitleGlass">0,1,0,0</Thickness>
   <Thickness x:Key="ControlPadding">14,0</Thickness>
   <Thickness x:Key="Gutter">20</Thickness>
   <Thickness x:Key="CardPadding">18,14</Thickness>

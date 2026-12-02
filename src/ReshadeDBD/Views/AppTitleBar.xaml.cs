@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
+using System.Windows.Interop;
 using System.Windows.Shell;
 using System.Windows.Threading;
 using ReshadeDBD.Windows;
@@ -9,39 +9,37 @@ namespace ReshadeDBD.Views;
 
 public partial class AppTitleBar : UserControl
 {
-    public AppTitleBar()
+    private CaptionHitTest? hitTest;
+
+    public AppTitleBar() => InitializeComponent();
+
+    private void Attach(object sender, RoutedEventArgs e)
     {
-        InitializeComponent();
-        Loaded += (_, _) =>
-        {
-            if (Window.GetWindow(this) is not { } window) return;
-            window.StateChanged -= WindowStateChanged;
-            window.StateChanged += WindowStateChanged;
-        };
+        if (hitTest != null || Window.GetWindow(this) is not { } window || PresentationSource.FromVisual(window) is not HwndSource source) return;
+        hitTest = new CaptionHitTest(source, window, [Minimize, Maximize, Close]);
+        // A maximized window moves its content inside the work area, so the draggable strip is measured again.
+        window.StateChanged += (_, _) => Dispatcher.InvokeAsync(FitCaption, DispatcherPriority.Loaded);
+        FitCaption();
     }
 
-    private void WindowStateChanged(object? sender, EventArgs e) => Dispatcher.InvokeAsync(ArrangeCaption, DispatcherPriority.Loaded);
+    private void FitCaption(object sender, SizeChangedEventArgs e) => FitCaption();
 
-    private void RefreshInset(object sender, RoutedEventArgs e) => ArrangeCaption();
-
-    // The bar is as tall as the native caption buttons, which Windows shortens when the window is maximized.
-    private void ArrangeCaption()
+    private void FitCaption()
     {
-        if (!IsLoaded || Window.GetWindow(this) is not { } window || window.WindowState == WindowState.Minimized) return;
-        var tallest = (double)FindResource("TitleBarHeight");
-        var size = WindowPlacement.CaptionButtonsSize(this, window, tallest);
-        Height = Math.Min(size.Height, tallest);
-        CaptionButtons.Width = size.Width;
-        if (WindowChrome.GetWindowChrome(window) is not { } chrome) return;
-        var bottom = TranslatePoint(new Point(0, Height), window).Y;
-        chrome.CaptionHeight = Math.Max(0, bottom - chrome.ResizeBorderThickness.Top);
+        if (!IsLoaded || Window.GetWindow(this) is not { } window || WindowChrome.GetWindowChrome(window) is not { } chrome) return;
+        chrome.CaptionHeight = Math.Max(0, TranslatePoint(new Point(0, ActualHeight), window).Y - chrome.ResizeBorderThickness.Top);
     }
 
-    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    private void MinimizeClick(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(Window.GetWindow(this));
+
+    private void MaximizeClick(object sender, RoutedEventArgs e)
     {
-        base.OnDpiChanged(oldDpi, newDpi);
-        Dispatcher.InvokeAsync(ArrangeCaption, DispatcherPriority.Loaded);
+        var window = Window.GetWindow(this);
+        if (window.WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(window);
+        else SystemCommands.MaximizeWindow(window);
     }
+
+    private void CloseClick(object sender, RoutedEventArgs e) => SystemCommands.CloseWindow(Window.GetWindow(this));
 
     private void OpenSystemMenu(object sender, RoutedEventArgs e)
     {

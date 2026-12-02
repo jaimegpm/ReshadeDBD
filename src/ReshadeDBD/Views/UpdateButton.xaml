@@ -8,7 +8,7 @@
         IsEnabled="{Binding CanInvoke}"
         AutomationProperties.Name="{Binding State.Action}" Click="UpdateClick" IsVisibleChanged="VisibilityChanged">
   <Button.Style>
-    <Style TargetType="Button" BasedOn="{StaticResource QuietSquare}">
+    <Style TargetType="Button" BasedOn="{StaticResource TitleAction}">
       <Style.Triggers>
         <DataTrigger Binding="{Binding State.HasDownload}" Value="True">
           <Setter Property="Background" Value="{StaticResource SuccessTint}"/>

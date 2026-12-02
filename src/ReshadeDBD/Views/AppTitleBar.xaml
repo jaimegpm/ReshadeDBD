@@ -1,27 +1,39 @@
 <UserControl x:Class="ReshadeDBD.Views.AppTitleBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ReshadeDBD.Controls"
              xmlns:views="clr-namespace:ReshadeDBD.Views"
-             Height="{StaticResource TitleBarHeight}" Focusable="False"
-             Loaded="RefreshInset" SizeChanged="RefreshInset">
+             Height="{StaticResource TitleBarHeight}" Background="{StaticResource Chrome}" Focusable="False"
+             Loaded="Attach" SizeChanged="FitCaption">
   <DockPanel>
-    <Border x:Name="CaptionButtons" DockPanel.Dock="Right" IsHitTestVisible="False"/>
-    <Border Background="{StaticResource Chrome}">
-      <DockPanel>
-        <views:UpdateButton x:Name="AppUpdates" DockPanel.Dock="Right" Margin="4,0"
-                            Width="{StaticResource TitleActionSize}" Height="Auto" MaxHeight="{StaticResource TitleActionSize}" MinHeight="0"
-                            FocusVisualStyle="{StaticResource FocusInset}" WindowChrome.IsHitTestVisibleInChrome="True"/>
-        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource Secondary}"
-                   Text="{Binding Updates.ManualFeedback, RelativeSource={RelativeSource AncestorType=views:MainWindow}}"
-                   AutomationProperties.LiveSetting="Polite" TextWrapping="NoWrap" IsHitTestVisible="False"/>
-        <Button DockPanel.Dock="Left" Style="{StaticResource QuietSquare}" Width="{StaticResource TitleBarHeight}"
-                Height="Auto" MaxHeight="{StaticResource TitleActionSize}" MinHeight="0" Focusable="False" WindowChrome.IsHitTestVisibleInChrome="True"
-                AutomationProperties.Name="System menu" Click="OpenSystemMenu">
-          <Image Width="16" Height="16" Source="/ReshadeDBD;component/Theme/Brand/Mark.png" RenderOptions.BitmapScalingMode="HighQuality"/>
-        </Button>
-        <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" VerticalAlignment="Center"
-                   FontSize="{StaticResource CaptionSize}" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-      </DockPanel>
-    </Border>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+      <ui:CaptionButton x:Name="Minimize" HitCode="8" Glyph="{StaticResource CaptionMinimize}" AutomationProperties.Name="Minimize" Click="MinimizeClick"/>
+      <ui:CaptionButton x:Name="Maximize" HitCode="9" Click="MaximizeClick">
+        <ui:CaptionButton.Style>
+          <Style TargetType="ui:CaptionButton" BasedOn="{StaticResource {x:Type ui:CaptionButton}}">
+            <Setter Property="Glyph" Value="{StaticResource CaptionMaximize}"/>
+            <Setter Property="AutomationProperties.Name" Value="Maximize"/>
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                <Setter Property="Glyph" Value="{StaticResource CaptionRestore}"/>
+                <Setter Property="AutomationProperties.Name" Value="Restore"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </ui:CaptionButton.Style>
+      </ui:CaptionButton>
+      <ui:CaptionButton x:Name="Close" HitCode="20" Glyph="{StaticResource CaptionClose}" HotBrush="{StaticResource CloseHover}" DownBrush="{StaticResource ClosePressed}"
+                        AutomationProperties.Name="Close" Click="CloseClick"/>
+    </StackPanel>
+    <views:UpdateButton x:Name="AppUpdates" DockPanel.Dock="Right" Margin="{StaticResource TitleActionGap}"
+                        FocusVisualStyle="{StaticResource FocusInset}" WindowChrome.IsHitTestVisibleInChrome="True"/>
+    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource Secondary}"
+               Text="{Binding Updates.ManualFeedback, RelativeSource={RelativeSource AncestorType=views:MainWindow}}"
+               AutomationProperties.LiveSetting="Polite" TextWrapping="NoWrap" IsHitTestVisible="False"/>
+    <Button DockPanel.Dock="Left" Style="{StaticResource TitleAction}" Margin="{StaticResource TitleActionGap}" Focusable="False"
+            WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="System menu" Click="OpenSystemMenu">
+      <Image Width="{StaticResource TitleMarkSize}" Height="{StaticResource TitleMarkSize}" Source="/ReshadeDBD;component/Theme/Brand/Mark.png" RenderOptions.BitmapScalingMode="HighQuality"/>
+    </Button>
+    <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource TitleText}" IsHitTestVisible="False"/>
   </DockPanel>
 </UserControl>

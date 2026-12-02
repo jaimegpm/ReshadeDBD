@@ -14,9 +14,9 @@ if (args is ["--map-settings", var screenshot])
     return;
 }
 
-if (args is ["--update-offer", ..])
+if (args is ["--shell", ..])
 {
-    UpdateOfferChecks.Run(args.ElementAtOrDefault(1));
+    ShellChecks.Run(args.ElementAtOrDefault(1));
     return;
 }
 
