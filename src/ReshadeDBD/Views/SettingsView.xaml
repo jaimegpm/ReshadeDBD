@@ -6,7 +6,17 @@
       <ColumnDefinition/>
     </Grid.ColumnDefinitions>
     <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Padding="0,0,12,0">
-      <ListBox x:Name="Sections" SelectionChanged="SectionChanged" AutomationProperties.Name="Settings sections">
+      <DockPanel>
+        <WrapPanel DockPanel.Dock="Bottom" Margin="4,12,0,0">
+          <Button Style="{StaticResource QuietSquare}" Click="OpenRepository" ToolTip="View the GitHub repository" AutomationProperties.Name="View the GitHub repository">
+            <Path Data="{StaticResource BrandGitHub}" Fill="{StaticResource Ink}" Stretch="Uniform" Width="18" Height="18"/>
+          </Button>
+          <Button Style="{StaticResource QuietSquare}" Click="OpenIssues" ui:Ui.Icon="{StaticResource IconInfo}" ToolTip="Report a problem or suggest a change" AutomationProperties.Name="Report a problem on GitHub"/>
+          <Button Style="{StaticResource QuietSquare}" Click="OpenDiscord" ToolTip="Contact jaimegpm on Discord" AutomationProperties.Name="Contact jaimegpm on Discord">
+            <Path Data="{StaticResource BrandDiscord}" Fill="{StaticResource Ink}" Stretch="Uniform" Width="18" Height="18"/>
+          </Button>
+        </WrapPanel>
+        <ListBox x:Name="Sections" SelectionChanged="SectionChanged" AutomationProperties.Name="Settings sections">
         <ListBox.ItemContainerStyle>
           <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
             <Setter Property="Padding" Value="12,0"/>
@@ -24,6 +34,7 @@
         <ListBoxItem AutomationProperties.Name="Quick selector"><DockPanel><ui:Icon Data="{StaticResource IconSearch}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="Quick selector" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
         <ListBoxItem AutomationProperties.Name="About"><DockPanel><ui:Icon Data="{StaticResource IconInfo}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="About" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
       </ListBox>
+      </DockPanel>
     </Border>
 
     <ScrollViewer x:Name="Page" Grid.Column="1" VerticalScrollBarVisibility="Auto">

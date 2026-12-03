@@ -82,6 +82,17 @@ internal sealed class EffectFileMonitor : IDisposable
         }
     }
 
+    internal void BeginFullScan()
+    {
+        timer.Stop();
+        Interlocked.Exchange(ref dirty, 0);
+        lock (changedPresets)
+        {
+            rescanPresets = false;
+            changedPresets.Clear();
+        }
+    }
+
     private void Recover(Root root, FileSystemWatcher failed)
     {
         if (disposed || !watchers.TryGetValue(root, out var current) || current != failed) return;

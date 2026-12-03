@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ReshadeDBD.Selector;
 using ReshadeDBD.Detection;
+using ReshadeDBD.Market;
 
 namespace ReshadeDBD.Storage;
 
@@ -12,6 +13,9 @@ public sealed record Pack(string Id, string Name, bool Bundled, string? Selectio
     public Dictionary<string, string> MapAssignments { get; init; } = [];
     public string[] StandalonePresets { get; init; } = [];
     public Dictionary<string, string> MapPhotos { get; init; } = [];
+    public MarketOrigin[] MarketFiles { get; init; } = [];
+    public string? MarketPackId { get; init; }
+    public string? MarketRevisionId { get; init; }
     public override string ToString() => Name;
 }
 public sealed record Placement(string Monitor, double X, double Y, double Width, double Height, bool Maximized);

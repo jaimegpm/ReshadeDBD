@@ -31,6 +31,7 @@ internal static class ShellChecks
             {
                 VelopackApp.Build().Run();
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(app.Dispatcher));
                 app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/ReshadeDBD;component/Theme/Premium.xaml", UriKind.Relative) });
                 var store = new SettingsStore(temp.FullName);
                 store.Change(s => s with { GuideSeen = true });
@@ -183,6 +184,8 @@ internal static class ShellChecks
                 Capture(shell, screenshots, "ready-to-install");
                 Press(modal.Dismiss);
                 Wait(() => !modal.IsOpen);
+
+                MarketShellChecks.Run(shell, Wait, name => Capture(shell, screenshots, name));
 
                 Click(Close);
                 Wait(() => !shell.IsVisible);

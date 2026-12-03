@@ -127,4 +127,8 @@ public partial class SettingsView : UserControl
         if (dialog.ShowDialog(shell) == true) await shell.CheckGameAsync(dialog.FileName);
     }
     private void Guide(object sender, RoutedEventArgs e) => shell.ShowGuide();
+    private void OpenRepository(object sender, RoutedEventArgs e) => Visit("https://github.com/jaimegpm/ReshadeDBD");
+    private void OpenIssues(object sender, RoutedEventArgs e) => Visit("https://github.com/jaimegpm/ReshadeDBD/issues");
+    private void OpenDiscord(object sender, RoutedEventArgs e) => Visit("https://discord.com/users/856440221951983666");
+    private void Visit(string url) => shell.Guard(() => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }));
 }

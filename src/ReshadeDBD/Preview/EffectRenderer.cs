@@ -134,6 +134,26 @@ internal sealed class EffectRenderer : IDisposable
         chain.Present(1, PresentFlags.None).CheckError();
     }
 
+    internal Bitmap Capture(bool effects)
+    {
+        context.CopyResource(buffer, photo!);
+        if (effects) render(runtime);
+        var desc = buffer.Description;
+        desc.Usage = ResourceUsage.Staging;
+        desc.BindFlags = BindFlags.None;
+        desc.CPUAccessFlags = CpuAccessFlags.Read;
+        desc.MiscFlags = ResourceOptionFlags.None;
+        using var copy = device.CreateTexture2D(desc);
+        context.CopyResource(copy, buffer);
+        context.Map(copy, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None, out var data).CheckError();
+        try
+        {
+            using var mapped = new Bitmap(Width, Height, checked((int)data.RowPitch), PixelFormat.Format32bppRgb, data.DataPointer);
+            return mapped.Clone(new Rectangle(0, 0, Width, Height), PixelFormat.Format24bppRgb);
+        }
+        finally { context.Unmap(copy, 0); }
+    }
+
     public void Dispose()
     {
         if (runtime != 0)

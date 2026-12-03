@@ -2,6 +2,18 @@ using ReshadeDBD.Integration;
 using ReshadeDBD.Library;
 using ReshadeDBD.Storage;
 
+if (args is ["--market-intake", var port])
+{
+    await MarketIntakeCheck.Run(port);
+    return;
+}
+
+if (args is ["--tray-profile", var mode] && mode is "cold" or "market")
+{
+    TrayChecks.Run(mode == "market");
+    return;
+}
+
 if (args is ["--map-desktop" or "--map-perf", var sample, var locale])
 {
     DetectionDesktopChecks.Run(Path.GetFullPath(sample), locale, args[0] == "--map-perf");
@@ -121,6 +133,7 @@ try
     await ReleaseSourceChecks.Run(temp.FullName, Check);
     PackUpgradeChecks.Run(temp.FullName, Check);
     await CoverageChecks.Run(temp.FullName, Check);
+    await MarketChecks.Run(temp.FullName, Check);
     Console.WriteLine("All checks passed.");
 }
 finally { temp.Delete(true); }

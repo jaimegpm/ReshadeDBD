@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "reshadedbd-market",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {"enabled": false},
+  "triggers": {"crons": ["*/15 * * * *"]},
+  "d1_databases": [{"binding": "DB", "database_name": "reshadedbd-market", "migrations_dir": "migrations"}]
+}

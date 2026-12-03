@@ -158,9 +158,7 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
     public async Task<Pack> ImportAsync(string folder)
     {
         var name = new DirectoryInfo(folder).Name;
-        var candidate = name;
-        for (var n = 2; Packs.Any(p => p.Name.Equals(candidate, StringComparison.OrdinalIgnoreCase)); n++)
-            candidate = $"{name} ({n})";
+        var candidate = AvailableName(name, Packs);
         var pack = new Pack(Guid.NewGuid().ToString("N"), ValidateName(candidate, null), false);
         var target = Folder(pack);
         var staging = target + ".partial";
@@ -179,7 +177,11 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
                 }
                 Directory.Move(staging, target);
             });
-            settings.Change(s => s with { Packs = [.. s.Packs, pack], ActivePack = pack.Id });
+            settings.Change(s =>
+            {
+                pack = pack with { Name = AvailableName(name, s.Packs) };
+                return s with { Packs = [.. s.Packs, pack], ActivePack = pack.Id };
+            });
             return pack;
         }
         catch
@@ -250,6 +252,25 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
         if (Packs.Any(p => p.Id != id && p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidDataException("A pack already uses that name.");
         return name;
+    }
+    internal static string AvailableName(string name, IEnumerable<Pack> packs)
+    {
+        name = name.Trim();
+        if (name.Length is 0 or > 100) throw new InvalidDataException("Enter a pack name between 1 and 100 characters.");
+        var used = packs.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var candidate = name;
+        for (var i = 1; used.Contains(candidate); i++)
+        {
+            var suffix = $" ({i})";
+            candidate = name[..Math.Min(name.Length, 100 - suffix.Length)].TrimEnd() + suffix;
+        }
+        return candidate;
+    }
+
+    internal void Invalidate(string id)
+    {
+        cache.Remove(id);
+        Revision++;
     }
     private void Update(Pack pack) => settings.Change(s => s with { Packs = s.Packs.Select(p => p.Id == pack.Id ? pack : p).ToArray() });
 }

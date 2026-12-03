@@ -1,0 +1,52 @@
+<UserControl x:Class="ReshadeDBD.Views.MarketHistory" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:ReshadeDBD.Controls">
+  <DockPanel>
+    <WrapPanel DockPanel.Dock="Top">
+      <TextBlock Text="My submissions" Style="{StaticResource Subtitle}" Margin="0,0,14,4" VerticalAlignment="Center"/>
+      <Button Content="Track a submission" ui:Ui.Icon="{StaticResource IconLink}" Click="ShowTrack" Margin="0,0,0,4"/>
+    </WrapPanel>
+    <StackPanel x:Name="Tracking" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,6,0,8">
+      <TextBlock Text="Anyone with a tracking code can check that submission. Copy it for recovery on another PC." Style="{StaticResource Secondary}" Margin="0,0,0,4"/>
+      <DockPanel>
+        <Button Content="Track" DockPanel.Dock="Right" Click="Track" Margin="8,0,0,0"/>
+        <PasswordBox x:Name="Code" MaxLength="120" AutomationProperties.Name="Tracking code" Height="{StaticResource ControlHeight}" Foreground="{StaticResource Ink}" CaretBrush="{StaticResource Ink}" Padding="{StaticResource FieldPadding}">
+          <PasswordBox.Template>
+            <ControlTemplate TargetType="PasswordBox">
+              <Border x:Name="Field" CornerRadius="{StaticResource Radius}" BorderThickness="1" BorderBrush="{StaticResource Line}" Background="{StaticResource Ground}" Padding="{TemplateBinding Padding}">
+                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </PasswordBox.Template>
+          <PasswordBox.ContextMenu><ContextMenu><MenuItem Header="Paste" Command="Paste"/></ContextMenu></PasswordBox.ContextMenu>
+        </PasswordBox>
+      </DockPanel>
+    </StackPanel>
+    <TextBlock x:Name="Empty" DockPanel.Dock="Top" Text="Your submitted packs and saved drafts will appear here." Style="{StaticResource Secondary}" Margin="0,10"/>
+    <ScrollViewer x:Name="Details" DockPanel.Dock="Bottom" VerticalScrollBarVisibility="Auto" MaxHeight="218" Margin="0,10,0,0">
+      <StackPanel>
+        <TextBlock x:Name="DetailText" Style="{StaticResource Body}" AutomationProperties.LiveSetting="Polite"/>
+        <TextBlock x:Name="Checked" Style="{StaticResource Secondary}" Margin="0,3,0,8"/>
+        <WrapPanel>
+          <Button x:Name="Resume" Content="Resume upload" Click="ResumeClick" Margin="0,0,6,4"/>
+          <Button x:Name="Revise" Content="Submit a revision" Click="ReviseClick" Margin="0,0,6,4"/>
+          <Button x:Name="ViewPublished" Content="View in Market" Click="PublishedClick" Margin="0,0,6,4"/>
+          <Button x:Name="CopyCode" Content="Copy tracking code" Click="Copy" ToolTip="Anyone with the code can check this submission" Margin="0,0,6,4"/>
+          <Button x:Name="Discard" Content="Discard draft" Click="DiscardClick" Style="{StaticResource Quiet}" Margin="0,0,6,4"/>
+          <Button x:Name="Forget" Content="Forget on this PC" Click="ForgetClick" Style="{StaticResource Quiet}" Margin="0,0,6,4"/>
+        </WrapPanel>
+      </StackPanel>
+    </ScrollViewer>
+    <ListBox x:Name="Rows" AutomationProperties.Name="Submitted packs" SelectionChanged="Selected" VirtualizingPanel.VirtualizationMode="Recycling">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <DockPanel Margin="4">
+            <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{Binding Label}"/></Border>
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          </DockPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

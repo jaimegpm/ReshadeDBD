@@ -1,0 +1,25 @@
+<UserControl x:Class="ReshadeDBD.Views.MarketInstallView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:ReshadeDBD.Controls">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel HorizontalAlignment="Left" MaxWidth="520">
+      <Button Content="Back to results" Style="{StaticResource Quiet}" ui:Ui.Icon="{StaticResource IconChevronLeft}" Click="Back" HorizontalAlignment="Left"/>
+      <TextBlock x:Name="TitleText" Style="{StaticResource Subtitle}" Margin="0,10,0,3" TextWrapping="Wrap"/>
+      <TextBlock x:Name="Caption" Style="{StaticResource Secondary}" Margin="0,0,0,15"/>
+      <Border Style="{StaticResource SegmentedGroup}" HorizontalAlignment="Left">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton x:Name="Existing" Style="{StaticResource Segment}" Content="Existing pack" Checked="Changed"/>
+          <RadioButton x:Name="New" Style="{StaticResource Segment}" Content="New pack" Checked="Changed"/>
+        </StackPanel>
+      </Border>
+      <ui:ChoiceBox x:Name="Destination" DisplayMemberPath="Name" AutomationProperties.Name="Destination pack" SelectionChanged="PackChanged" Margin="0,10"/>
+      <TextBox x:Name="NewName" ui:Ui.Placeholder="New pack name" MaxLength="100" AutomationProperties.Name="New pack name" TextChanged="NameChanged" Margin="0,10"/>
+      <TextBlock x:Name="Note" Style="{StaticResource Secondary}"/>
+      <StackPanel x:Name="Conflict" Margin="0,12,0,0">
+        <TextBlock Text="Map assignment" Style="{StaticResource BodyStrong}"/>
+        <ComboBox x:Name="Assignment" AutomationProperties.Name="Map assignment" Margin="0,6,0,0">
+          <ComboBoxItem Content="Keep current assignment"/><ComboBoxItem Content="Use this preset"/>
+        </ComboBox>
+      </StackPanel>
+      <Button x:Name="Confirm" Style="{StaticResource Primary}" ui:Ui.Icon="{StaticResource IconDownload}" Content="Add preset" HorizontalAlignment="Left" Click="Install" Margin="0,16,0,0"/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

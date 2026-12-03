@@ -1,0 +1,57 @@
+{
+  "keyId": "market-wire-test",
+  "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGFDQvUrxUFgsx0pzJz4sjOpI4MuezNZBR8+J9YFLp6c7pG/g+nNDfeDlWNYr36QEAaNPMeTheB7j1BSKSHhHqw==",
+  "envelope": {
+    "schemaVersion": 1,
+    "keyId": "market-wire-test",
+    "payload": "eyJzZXF1ZW5jZSI6MywicHVibGlzaGVkQXQiOiIyMDI2LTEyLTAxVDEwOjAwOjAwWiIsIm1hcERpcmVjdG9yeVZlcnNpb24iOiIxIiwicGFja3MiOltdfQ==",
+    "signature": "67oyP3bSpzMLIZEZT/SlEoimW9t34P34LgdkIbmGebKIyK/TRCouxgOYacOBJ+dywjQ0+92fmw/AOA+zpiI2Dg=="
+  },
+  "draft": {
+    "schemaVersion": 1,
+    "title": "Incomplete pack",
+    "creatorName": "Test creator",
+    "relationship": "self",
+    "redistributionConfirmed": true,
+    "files": [
+      {
+        "ordinal": 0,
+        "relativePath": "Scenes/Neutral.ini",
+        "byteLength": 13,
+        "sha256": "1e8438bd1d009cdf9873e075d07d6c6884b5cdf97766ff5ccc682f22634ad92a"
+      }
+    ],
+    "proposedAssignments": []
+  },
+  "accepted": [
+    "Techniques=\r\n",
+    "Techniques=Test@Color.fx\n[Color.fx]\nTint=1.5,0.3\n"
+  ],
+  "rejected": [
+    "[GENERAL]\nPresetPath=Different.ini\n",
+    "Techniques=\n[Color.fx]\nAsset=./image.jpg\n"
+  ],
+  "validSources": [
+    "https://www.twitch.tv/creator",
+    "https://discord.gg/example",
+    "https://discord.com/channels/111/222",
+    "https://www.youtube.com/watch?v=AbCdEf_1234",
+    "https://example.org/creator"
+  ],
+  "rejectedSources": [
+    "https://discord.com/api/webhooks/123456/dummy",
+    "https://discord.com/%61pi/webhooks/123456/dummy",
+    "https://example.org/creator?token=dummy",
+    "https://example.org/creator#access_token=dummy",
+    "https://owner:dummy@example.org/",
+    "https://team.internal/creator",
+    "https://192.168.0.1/creator",
+    "https://[::1]/creator"
+  ],
+  "changesRequested": {
+    "submissionId": "00000000-0000-4000-8000-000000000001",
+    "state": "changesRequested",
+    "updatedAt": "2026-12-01T10:00:00Z",
+    "reviewerMessage": "Add a source for the creator."
+  }
+}

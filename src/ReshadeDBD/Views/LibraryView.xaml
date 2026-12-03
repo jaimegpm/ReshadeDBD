@@ -33,7 +33,7 @@
               <RowDefinition/>
             </Grid.RowDefinitions>
             <DockPanel Margin="12,0,0,6">
-              <Button x:Name="ImportButton" DockPanel.Dock="Right" Style="{StaticResource QuietSquare}" Width="28" Height="28" MinHeight="28" ui:Ui.Icon="{StaticResource IconPlus}" Click="ImportClick" ToolTip="Import a folder as a new pack" AutomationProperties.Name="Import a folder as a new pack"/>
+              <Button x:Name="ImportButton" DockPanel.Dock="Right" Style="{StaticResource QuietSquare}" Width="28" Height="28" MinHeight="28" ui:Ui.Icon="{StaticResource IconPlus}" Click="ChoosePackSource" ToolTip="Add a pack" AutomationProperties.Name="Add a pack"/>
               <TextBlock Text="PACKS" Style="{StaticResource Label}" VerticalAlignment="Center"/>
             </DockPanel>
             <ListBox x:Name="PackList" Grid.Row="1" SelectionChanged="PackChanged" AutomationProperties.Name="Active preset pack">
@@ -65,6 +65,7 @@
                 <TextBlock Text="Map detection" TextTrimming="CharacterEllipsis"/>
               </DockPanel>
             </Button>
+            <Button x:Name="MarketNav" Style="{StaticResource Nav}" ui:Ui.Icon="{StaticResource IconMarket}" Content="Market" Click="OpenMarket" Margin="0,2,0,0"/>
           </StackPanel>
         </Grid>
       </DockPanel>

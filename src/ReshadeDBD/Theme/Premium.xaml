@@ -611,14 +611,25 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="MenuItem">
+          <Grid>
           <Border x:Name="Surface" Background="Transparent" CornerRadius="{StaticResource RadiusSmall}" Padding="10,0,12,0" MinHeight="34">
             <DockPanel>
               <ui:Icon x:Name="Glyph" DockPanel.Dock="Left" Data="{TemplateBinding ui:Ui.Icon}" Foreground="{StaticResource Muted}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+              <ui:Icon x:Name="SubmenuArrow" DockPanel.Dock="Right" Data="{StaticResource IconChevronRight}" Size="14" Foreground="{StaticResource Subtle}" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
               <TextBlock x:Name="Gesture" DockPanel.Dock="Right" Text="{TemplateBinding InputGestureText}" FontSize="{StaticResource CaptionSize}" Foreground="{StaticResource Subtle}" Margin="24,0,0,0" VerticalAlignment="Center"/>
               <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
             </DockPanel>
           </Border>
+          <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsSubmenuOpen}" Placement="Right" PlacementTarget="{Binding ElementName=Surface}" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+            <Border CornerRadius="{StaticResource RadiusCard}" Background="{StaticResource Popup}" BorderBrush="{StaticResource StrongLine}" BorderThickness="1" Padding="5">
+              <StackPanel MinWidth="196" IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+            </Border>
+          </Popup>
+          </Grid>
           <ControlTemplate.Triggers>
+            <Trigger Property="HasItems" Value="True">
+              <Setter TargetName="SubmenuArrow" Property="Visibility" Value="Visible"/>
+            </Trigger>
             <Trigger Property="ui:Ui.Icon" Value="{x:Null}">
               <Setter TargetName="Glyph" Property="Visibility" Value="Collapsed"/>
             </Trigger>

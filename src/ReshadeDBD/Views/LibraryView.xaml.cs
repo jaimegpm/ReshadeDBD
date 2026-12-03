@@ -110,7 +110,10 @@ public partial class LibraryView : UserControl
     {
         var menu = new ContextMenu();
         menu.Items.Add(MenuEntry("Rename pack", "IconRename", RenameClick));
-        menu.Items.Add(MenuEntry("Add presets", "IconFilePlus", AddPresets));
+        var add = new MenuItem { Header = "Add presets" };
+        Ui.SetIcon(add, (Geometry)FindResource("IconFilePlus"));
+        AddSources(add, library.Active);
+        menu.Items.Add(add);
         menu.Items.Add(MenuEntry("Add map", "IconPlus", AddMap));
         if (coverage is { Uncovered.Length: > 0 and var waiting })
             menu.Items.Add(MenuEntry(waiting == 1 ? "Keep the default on 1 map" : $"Keep the default on {waiting} maps", "IconCheck", KeepDefaults));
@@ -142,9 +145,31 @@ public partial class LibraryView : UserControl
     private void ShowFiles(object sender, RoutedEventArgs e) =>
         shell.Guard(() => Process.Start(new ProcessStartInfo(library.Folder(library.Active)) { UseShellExecute = true }));
 
-    private async void AddPresets(object sender, RoutedEventArgs e)
+    private void OpenMarket(object sender, RoutedEventArgs e) => shell.OpenMarket();
+    private void ChoosePackSource(object sender, RoutedEventArgs e) => ShowSources((FrameworkElement)sender, null);
+    private void AddPresets(object sender, RoutedEventArgs e) => ShowSources((FrameworkElement)sender, library.Active);
+
+    private void ShowSources(FrameworkElement anchor, Pack? target)
     {
-        var pack = library.Active;
+        var menu = new ContextMenu { PlacementTarget = anchor, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        AddSources(menu, target);
+        anchor.ContextMenu = menu;
+        menu.Closed += (_, _) => { if (anchor.ContextMenu == menu) anchor.ClearValue(ContextMenuProperty); };
+        menu.IsOpen = true;
+    }
+
+    private void AddSources(ItemsControl menu, Pack? target)
+    {
+        menu.Items.Add(MenuEntry("Browse Market", "IconMarket", (_, _) => shell.OpenMarket(target?.Id)));
+        menu.Items.Add(MenuEntry("Import from computer", "IconFolder", (_, _) =>
+        {
+            if (target == null) ImportClick(this, new RoutedEventArgs());
+            else ImportPresets(target);
+        }));
+    }
+
+    private async void ImportPresets(Pack pack)
+    {
         var dialog = new OpenFileDialog { Title = "Add presets to " + pack.Name, Filter = "ReShade presets|*.ini", Multiselect = true };
         if (dialog.ShowDialog(shell) != true) return;
         try

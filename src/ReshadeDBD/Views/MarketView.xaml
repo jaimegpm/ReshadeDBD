@@ -1,0 +1,18 @@
+<UserControl x:Class="ReshadeDBD.Views.MarketView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:ReshadeDBD.Controls">
+  <DockPanel>
+    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+      <Border Style="{StaticResource SegmentedGroup}" VerticalAlignment="Center" Margin="0,0,12,4">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton x:Name="Packs" Content="Packs" Style="{StaticResource Segment}" Checked="Navigate"/>
+          <RadioButton x:Name="Maps" Content="Maps" Style="{StaticResource Segment}" Checked="Navigate"/>
+        </StackPanel>
+      </Border>
+      <Button x:Name="Add" Content="Add to Market" ui:Ui.Icon="{StaticResource IconPlus}" Click="AddClick" Margin="0,0,6,4"/>
+      <Button x:Name="History" Content="My submissions" Style="{StaticResource Quiet}" ui:Ui.Icon="{StaticResource IconInbox}" Click="HistoryClick" Margin="0,0,6,4"/>
+      <Button x:Name="Reload" Style="{StaticResource QuietSquare}" ui:Ui.Icon="{StaticResource IconRefresh}" Click="RefreshClick" ToolTip="Refresh Market" AutomationProperties.Name="Refresh Market" Margin="0,0,0,4"/>
+    </WrapPanel>
+    <ui:Notice x:Name="Message" DockPanel.Dock="Top" IsClosable="True" Visibility="Collapsed" Margin="0,0,0,10" AutomationProperties.LiveSetting="Polite"/>
+    <TextBlock x:Name="Progress" DockPanel.Dock="Bottom" Style="{StaticResource Secondary}" Visibility="Collapsed" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
+    <ContentControl x:Name="Page" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+  </DockPanel>
+</UserControl>

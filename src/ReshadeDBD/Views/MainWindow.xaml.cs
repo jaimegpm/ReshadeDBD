@@ -9,6 +9,7 @@ using ReshadeDBD.Detection;
 using ReshadeDBD.Selector;
 using ReshadeDBD.Integration;
 using ReshadeDBD.Library;
+using ReshadeDBD.Market;
 using ReshadeDBD.Preview;
 using ReshadeDBD.Storage;
 using ReshadeDBD.Windows;
@@ -109,6 +110,8 @@ public partial class MainWindow : Window
     {
         updateTimer.Start();
         _ = Updates.CheckAsync();
+        if (Directory.Exists(Path.Combine(Settings.Root, "Market", "Transactions")))
+            await Task.Run(() => new MarketInstaller(Settings, Library, new(MapDirectory.Open(Library.Maps, []))).Recover());
         await Task.Run(() => PreviewSessions.CleanInactive(Settings.Root));
         Guard(StartupRegistration.Refresh);
         await CheckGameAsync();
@@ -158,7 +161,11 @@ public partial class MainWindow : Window
     public async Task CheckGameAsync(string? manual = null, string[]? changed = null)
     {
         if (manual != null) pendingFolder = manual;
-        if (changed == null) fullAudit = true;
+        if (changed == null)
+        {
+            monitor.BeginFullScan();
+            fullAudit = true;
+        }
         else changedPresets.UnionWith(changed);
         var request = ++detection;
         await auditGate.WaitAsync();
@@ -413,6 +420,19 @@ public partial class MainWindow : Window
     {
         settingsView.Open(this, section);
         ShowPanel(new("Settings", settingsView) { Width = 900, Height = 640 });
+    }
+
+    internal void OpenMarket(string? target = null)
+    {
+        var market = new MarketView(this, target);
+        ShowPanel(new("Market", market) { Width = 960, Height = 680, Focus = market.InitialFocus });
+    }
+
+    internal void OpenMarketPack(string id)
+    {
+        Guard(() => Library.Activate(id));
+        Modal.ClosePanel();
+        LibraryPage.CatalogChanged();
     }
 
     // Settings and map detection open as panels over the page, and one takes the place of the other.

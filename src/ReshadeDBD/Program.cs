@@ -18,6 +18,8 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args is ["--market-maps", _] or ["--market-render", _, _])
+            return MarketRender.Run(args);
         try
         {
             if (args is ["--exit"])

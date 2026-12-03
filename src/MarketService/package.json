@@ -1,0 +1,20 @@
+{
+  "name": "reshadedbd-market-intake",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:runtime": "node test/runtime.js",
+    "dev": "wrangler dev",
+    "build": "wrangler deploy --dry-run --outdir ../../.artifacts/market-worker",
+    "commission": "node commission.js"
+  },
+  "dependencies": {
+    "@octokit/auth-app": "8.3.1",
+    "@octokit/request": "10.0.19"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}

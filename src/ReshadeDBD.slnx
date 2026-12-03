@@ -1,5 +1,8 @@
 <Solution>
   <Project Path="ReshadeDBD/ReshadeDBD.csproj"/>
   <Project Path="Checks/Checks.csproj"/>
+  <Project Path="MarketContracts/MarketContracts.csproj"/>
+  <Project Path="MarketPublisher/MarketPublisher.csproj"/>
+  <Project Path="MarketPublisher/Tests/MarketPublisherChecks.csproj"/>
   <Project Path="Installer/Download/Download.csproj"/>
 </Solution>
