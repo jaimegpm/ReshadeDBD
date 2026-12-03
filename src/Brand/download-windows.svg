@@ -1,7 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="238" height="48" viewBox="0 0 238 48" role="img" aria-label="Download for Windows">
-  <rect x=".5" y=".5" width="237" height="47" rx="8" fill="#19273c" stroke="#547eb8"/>
-  <g transform="translate(21 13)" fill="none" stroke="#9dc6ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M11 1v13m-5-5 5 5 5-5M2 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="204" height="36" viewBox="0 0 204 36" role="img" aria-label="Download for Windows">
+  <style>
+    .sheen { animation: sweep 5s ease-in-out infinite; }
+    @keyframes sweep { 0%, 62% { transform: translateX(-90px); } 100% { transform: translateX(300px); } }
+    @media (prefers-reduced-motion: reduce) { .sheen { animation: none; } }
+  </style>
+  <defs>
+    <clipPath id="shape"><rect width="204" height="36" rx="8"/></clipPath>
+    <linearGradient id="light" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="204" height="36" rx="8" fill="#3a83f7"/>
+  <g clip-path="url(#shape)">
+    <path class="sheen" d="M18-4h46l-18 44H0z" fill="url(#light)" transform="translate(-90)"/>
   </g>
-  <text x="54" y="30" fill="#f3f6fb" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600">Download for Windows</text>
+  <path d="M26 10.5v11m-4.2-4.2 4.2 4.2 4.2-4.2M19 22.5v1.8a1.7 1.7 0 0 0 1.7 1.7h10.6a1.7 1.7 0 0 0 1.7-1.7v-1.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="44" y="23" fill="#fff" font-family="Segoe UI,-apple-system,Helvetica,Arial,sans-serif" font-size="14" font-weight="600" textLength="142" lengthAdjust="spacingAndGlyphs">Download for Windows</text>
 </svg>
