@@ -80,3 +80,5 @@
 </table>
 
 <p align="center"><sub>Needs Dead by Daylight from Steam or Epic with ReShade installed. Map detection reads the game in English or Spanish.</sub></p>
+
+<p align="center"><sub>Thanks to <a href="https://github.com/Joolace">@Joolace</a> for creating <a href="https://github.com/Joolace/dbd-reshade">DBD Reshade</a>. We built on its preset preview system and reused many of its map screenshots.</sub></p>
