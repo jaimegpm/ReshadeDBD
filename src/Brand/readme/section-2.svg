@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="40" viewBox="0 0 840 40" role="img" aria-label="Feature 2">
+  <style>
+    .glint { animation: travel 5s cubic-bezier(.4, 0, .2, 1) 1.2s infinite; opacity: 0; }
+    .back { animation-name: travel-back; }
+    @keyframes travel { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 46% { transform: translateX(318px); opacity: 0; } 100% { transform: translateX(318px); opacity: 0; } }
+    @keyframes travel-back { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 46% { transform: translateX(-318px); opacity: 0; } 100% { transform: translateX(-318px); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .glint { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="rise"><stop offset="0" stop-color="#3a83f7" stop-opacity="0"/><stop offset="1" stop-color="#3a83f7" stop-opacity=".75"/></linearGradient>
+    <linearGradient id="fall"><stop offset="0" stop-color="#3a83f7" stop-opacity=".75"/><stop offset="1" stop-color="#3a83f7" stop-opacity="0"/></linearGradient>
+    <linearGradient id="spark"><stop offset="0" stop-color="#9cc3ff" stop-opacity="0"/><stop offset=".5" stop-color="#9cc3ff"/><stop offset="1" stop-color="#9cc3ff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect x="20" y="19.5" width="364" height="1" fill="url(#rise)"/>
+  <rect x="456" y="19.5" width="364" height="1" fill="url(#fall)"/>
+  <rect class="glint" x="20" y="19" width="46" height="2" rx="1" fill="url(#spark)"/>
+  <rect class="glint back" x="774" y="19" width="46" height="2" rx="1" fill="url(#spark)"/>
+  <rect x="396.5" y="8.5" width="47" height="23" rx="11.5" fill="#3a83f7" fill-opacity=".12" stroke="#3a83f7" stroke-opacity=".55"/>
+  <text x="420" y="24.3" text-anchor="middle" fill="#4b8ef8" font-family="Segoe UI,-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" letter-spacing=".8">02</text>
+</svg>

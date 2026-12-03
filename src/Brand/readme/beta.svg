@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="54" height="22" viewBox="0 0 54 22" role="img" aria-label="Beta">
+  <style>
+    .ring { animation: pulse 2.4s ease-out infinite; transform-origin: 12.5px 11px; }
+    @keyframes pulse { 0% { transform: scale(1); opacity: .7; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .ring { animation: none; opacity: 0; } }
+  </style>
+  <rect x=".5" y=".5" width="53" height="21" rx="10.5" fill="#3a83f7" fill-opacity=".14" stroke="#3a83f7" stroke-opacity=".55"/>
+  <circle class="ring" cx="12.5" cy="11" r="3" fill="#3a83f7"/>
+  <circle cx="12.5" cy="11" r="3" fill="#4b8ef8"/>
+  <text x="21.5" y="15" fill="#4b8ef8" font-family="Segoe UI,-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" letter-spacing=".2" textLength="23.5" lengthAdjust="spacingAndGlyphs">Beta</text>
+</svg>

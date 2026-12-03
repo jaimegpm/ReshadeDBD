@@ -19,18 +19,18 @@
 
 <p align="center"><sub>Windows 10 and 11, x64. The app keeps itself up to date.</sub></p>
 
-<br>
-
 <p align="center">
-  A preset that looks great on one map can ruin the next one.<br>
-  ReshadeDBD keeps a preset for each map and puts it on in seconds, from the tray, with the presets you already use.
+  <b>Import</b> your ReShade presets and <b>preview</b> them on every map without opening the game.<br>
+  Then <b>switch</b> in a game with a shortcut, or let the <b>automatic detector</b> do it without touching anything.
 </p>
 
 <br>
 
+<p align="center"><img src="src/Brand/readme/section-1.svg" alt="" width="100%"></p>
+
 <h3 align="center">Quick selector</h3>
 
-<p align="center">Press the shortcut in a trial, type a few letters of the map and press Enter.</p>
+<p align="center">Press the shortcut in a game, type a few letters of the map and press Enter.</p>
 
 <p align="center">
   <img src="src/Brand/showcase/quick-selector.webp" alt="The quick selector opens over the game, finds Raccoon City as it is typed and ReShade changes to the preset of that map" width="100%">
@@ -38,15 +38,19 @@
 
 <br>
 
-<h3 align="center">Map detection <sup>beta</sup></h3>
+<p align="center"><img src="src/Brand/readme/section-2.svg" alt="" width="100%"></p>
 
-<p align="center">Or let the app do it. It reads the map title as the trial begins and applies the preset of that map on its own.</p>
+<h3 align="center">Map detection&nbsp;<img src="src/Brand/readme/beta.svg" alt="beta" width="54" height="22" align="absmiddle"></h3>
+
+<p align="center">Or let the app do it. It reads the map title as the game begins and applies the preset of that map on its own.</p>
 
 <p align="center">
-  <img src="src/Brand/showcase/map-detection.webp" alt="The app reads the map title at the start of a trial and ReShade changes to the preset of that map" width="100%">
+  <img src="src/Brand/showcase/map-detection.webp" alt="The app reads the map title at the start of a game and ReShade changes to the preset of that map" width="100%">
 </p>
 
 <br>
+
+<p align="center"><img src="src/Brand/readme/section-3.svg" alt="" width="100%"></p>
 
 <h3 align="center">Maps board and preview</h3>
 
@@ -57,6 +61,8 @@
 </p>
 
 <br>
+
+<p align="center"><img src="src/Brand/readme/section-more.svg" alt="" width="100%"></p>
 
 <h3 align="center">Also inside</h3>
 
