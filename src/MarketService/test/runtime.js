@@ -18,7 +18,7 @@ const key=generateKeyPairSync("rsa",{modulusLength:2048});
 await writeFile(config,JSON.stringify({name:"reshadedbd-market-tests",main:join(root,"test/runtime-worker.js"),
   compatibility_date:"2026-10-01",compatibility_flags:["nodejs_compat"],workers_dev:false,
   vars:{NETWORK_KEY:"test-only",WEBHOOK_SECRET:"test-only",GITHUB_APP_ID:"1234567",GITHUB_INSTALLATION_ID:"9876543",
-    GITHUB_PRIVATE_KEY:key.privateKey.export({format:"pem",type:"pkcs8"}),TEST_APP_PUBLIC_KEY:key.publicKey.export({format:"der",type:"spki"}).toString("base64")},
+    GITHUB_PRIVATE_KEY:key.privateKey.export({format:"pem",type:"pkcs1"}),TEST_APP_PUBLIC_KEY:key.publicKey.export({format:"der",type:"spki"}).toString("base64")},
   d1_databases:[{binding:"DB",database_name:"market-tests",migrations_dir:join(root,"migrations")}]}));
 function cli(args) {
   const child=spawn(process.execPath,[join(root,"node_modules/wrangler/bin/wrangler.js"),...args,"--config",config],

@@ -4,6 +4,22 @@ using System.Text.Json;
 using ReshadeDBD.Market.Contracts;
 using ReshadeDBD.Market.Publisher;
 
+if (args is ["--workspace"])
+{
+    string folder;
+    using (var job = new Job())
+    {
+        folder = job.Folder;
+        var objects = Directory.CreateDirectory(Path.Combine(folder, ".git", "objects", "pack"));
+        var index = Path.Combine(objects.FullName, "catalog.idx");
+        File.WriteAllText(index, "temporary Git object");
+        File.SetAttributes(index, File.GetAttributes(index) | FileAttributes.ReadOnly);
+    }
+    if (Directory.Exists(folder)) throw new IOException("The temporary catalog checkout survived cleanup.");
+    Console.WriteLine("Removed a temporary checkout with a read-only Git object.");
+    return;
+}
+
 if (args is ["--wire",var vector])
 {
     var v = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(vector));

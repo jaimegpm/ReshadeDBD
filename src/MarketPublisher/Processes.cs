@@ -93,7 +93,16 @@ internal sealed class Job : IDisposable
     public void Dispose()
     {
         string path = Path.GetFullPath(Folder);
-        if (Path.GetDirectoryName(path) == Root && (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0)
-            Directory.Delete(path, true);
+        if (Path.GetDirectoryName(path) != Root || !Directory.Exists(path) ||
+            (File.GetAttributes(Root) & FileAttributes.ReparsePoint) != 0 ||
+            (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return;
+
+        // Git marks object files read-only on Windows.
+        var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
+        foreach (var file in new DirectoryInfo(path).EnumerateFiles("*", options))
+        {
+            if (file.IsReadOnly) file.IsReadOnly = false;
+        }
+        Directory.Delete(path, true);
     }
 }

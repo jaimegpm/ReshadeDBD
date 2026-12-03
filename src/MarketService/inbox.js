@@ -1,3 +1,4 @@
+import { createPrivateKey } from "node:crypto";
 import { createAppAuth } from "@octokit/auth-app";
 import { request } from "@octokit/request";
 import { Problem, digest, hash, uuid } from "./policy.js";
@@ -32,7 +33,10 @@ export class Inbox {
   authority() {
     const env = this.env;
     if (!env.GITHUB_APP_ID || !env.GITHUB_INSTALLATION_ID || !env.GITHUB_PRIVATE_KEY) throw new Error("Missing GitHub App bindings.");
-    if (!authorities.has(env)) authorities.set(env, createAppAuth({ appId: env.GITHUB_APP_ID, privateKey: env.GITHUB_PRIVATE_KEY }));
+    if (!authorities.has(env)) {
+      const privateKey = createPrivateKey(env.GITHUB_PRIVATE_KEY).export({ type: "pkcs8", format: "pem" });
+      authorities.set(env, createAppAuth({ appId: env.GITHUB_APP_ID, privateKey }));
+    }
     return authorities.get(env);
   }
   async api(method, resource, data = {}) {
