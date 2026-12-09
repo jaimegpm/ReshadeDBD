@@ -1,0 +1,8 @@
+<UserControl x:Class="ReshadeDBD.Views.ConfirmationSetting"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="clr-namespace:ReshadeDBD.Controls">
+  <ui:SettingRow Icon="{StaticResource IconEye}" Header="Show preset confirmation"
+      Description="Briefly shows the applied preset over the game. Exclusive fullscreen may hide the message.">
+    <CheckBox x:Name="Toggle" Click="Save" AutomationProperties.Name="Show preset confirmation"/>
+  </ui:SettingRow>
+</UserControl>

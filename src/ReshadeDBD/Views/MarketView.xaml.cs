@@ -102,13 +102,14 @@ public partial class MarketView : UserControl
     {
         _ = Run(async token =>
         {
-            await Task.Run(Installer.Recover, token);
+            var recovered = await Task.Run(() => MarketInstaller.Recover(Shell.Settings, Shell.Library), token);
             var result = await Feed.RefreshAsync(token);
             token.ThrowIfCancellationRequested();
             Snapshot = result;
             if (Page.Content == browse) browse.Update();
             if (Page.Content == submit) submit.UpdateAvailability();
             if (result.Notice != null) Notify(result.Notice + " Last checked " + result.CheckedAt.ToLocalTime().ToString("g") + ".");
+            else if (!recovered) Notify("An unfinished install needs another try. Refresh after closing any open preset files.");
             await Task.Run(Feed.TrimCache, token);
         }, "Checking Market...");
     }

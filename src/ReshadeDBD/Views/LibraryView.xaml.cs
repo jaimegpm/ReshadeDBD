@@ -78,7 +78,6 @@ public partial class LibraryView : UserControl
         syncing = true;
         PresetsTab.IsChecked = shell.Settings.Current.PresetsView;
         syncing = false;
-        ShortcutChanged();
         RefreshPacks();
         PackList.ContextMenu = PackMenu();
         PackList.ContextMenuOpening += (_, _) => PackList.ContextMenu = PackMenu();
@@ -103,8 +102,6 @@ public partial class LibraryView : UserControl
         Audit = shell.Audit;
         Updated();
     }
-
-    public void ShortcutChanged() => SelectorNav.SetValue(Ui.HintProperty, shell.Settings.Current.Selector.Shortcut.ShortLabel);
 
     private ContextMenu PackMenu()
     {
@@ -203,7 +200,7 @@ public partial class LibraryView : UserControl
         Updated();
     }
 
-    private void SelectorClick(object sender, RoutedEventArgs e) => shell.OpenSelector();
+    private void SelectorClick(object sender, RoutedEventArgs e) => shell.OpenSelectorSettings();
 
     private void RefreshPacks()
     {

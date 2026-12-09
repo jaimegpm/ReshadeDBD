@@ -2,7 +2,6 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using ReshadeDBD.Detection;
-using ReshadeDBD.Integration;
 
 namespace ReshadeDBD.Windows;
 
@@ -82,28 +81,5 @@ internal static class GameScreen
             }
         }
         return Clear(window, box, client) ? PixelBand.Read(bitmap, new(Point.Empty, size)) : null;
-    }
-}
-
-internal sealed class GameFocus : IDisposable
-{
-    private delegate void EventCallback(nint hook, uint type, nint hwnd, int id, int child, uint thread, uint time);
-    [DllImport("user32.dll")] private static extern nint SetWinEventHook(uint first, uint last, nint module, EventCallback callback, uint process, uint thread, uint flags);
-    [DllImport("user32.dll")] private static extern bool UnhookWinEvent(nint hook);
-    private readonly EventCallback callback;
-    private nint hook;
-
-    public GameFocus(Action<nint> changed)
-    {
-        callback = (_, _, window, _, _, _, _) => changed(window);
-        hook = SetWinEventHook(3, 3, 0, callback, 0, 0, 0);
-        if (hook == 0) throw new InvalidOperationException("Windows could not monitor foreground changes.");
-    }
-
-    public void Dispose()
-    {
-        if (hook != 0) UnhookWinEvent(hook);
-        hook = 0;
-        GC.KeepAlive(callback);
     }
 }

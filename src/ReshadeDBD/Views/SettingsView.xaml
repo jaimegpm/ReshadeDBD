@@ -31,7 +31,6 @@
         </ListBox.ItemContainerStyle>
         <ListBoxItem AutomationProperties.Name="General"><DockPanel><ui:Icon Data="{StaticResource IconMonitor}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="General" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
         <ListBoxItem AutomationProperties.Name="Installation"><DockPanel><ui:Icon Data="{StaticResource IconGame}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="Installation" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
-        <ListBoxItem AutomationProperties.Name="Quick selector"><DockPanel><ui:Icon Data="{StaticResource IconSearch}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="Quick selector" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
         <ListBoxItem AutomationProperties.Name="About"><DockPanel><ui:Icon Data="{StaticResource IconInfo}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="About" VerticalAlignment="Center"/></DockPanel></ListBoxItem>
       </ListBox>
       </DockPanel>
@@ -76,8 +75,6 @@
             <Button x:Name="ClearStartup" Style="{StaticResource Quiet}" Content="Use last preset" Click="ForgetStartup" ToolTip="Let ReShade start with the preset you used last"/>
           </ui:SettingRow>
         </StackPanel>
-
-        <views:SelectorSettingsView x:Name="SelectorSettings" Visibility="Collapsed" Margin="0,24,0,0"/>
 
         <StackPanel x:Name="About" Visibility="Collapsed" Margin="0,24,0,0">
           <Border Style="{StaticResource Card}" Padding="24,22" Margin="0,0,0,4">

@@ -26,6 +26,7 @@ internal static class DetectionDesktopChecks
                 return;
             }
             var app = new Application();
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/ReshadeDBD;component/Theme/Premium.xaml", UriKind.Relative) });
             var view = new Window
             {
                 Title = "ReshadeDBD capture check", Width = measure ? 1920 : 1080, Height = measure ? 1080 : 608, WindowStyle = WindowStyle.None,
@@ -107,9 +108,10 @@ internal static class DetectionDesktopChecks
                 using var monitor = new MapDetection(raw, Dispatcher.CurrentDispatcher, async (map, window, token) =>
                 {
                     decisions++;
-                    await LivePresetSwitch.ApplyAsync(game, new Preset("example.ini", sample, null), slots, window, ModifierKeys.None,
+                    var preset = new Preset("example.ini", sample, null);
+                    await LivePresetSwitch.ApplyAsync(game, preset, slots, window, ModifierKeys.None,
                         token, () => ForegroundWindow.GetForegroundWindow() == hwnd);
-                    return "Applied " + map.Title;
+                    return preset;
                 }, () => { }, root.FullName);
                 var hold = new DetectionOptions { Enabled = true, HoldOnly = true, Shortcut = new(0x7F, ModifierKeys.Control) };
                 monitor.Configure(hold, game, true);
@@ -117,7 +119,8 @@ internal static class DetectionDesktopChecks
                 if (decisions != 0) throw new InvalidOperationException("Released hold mode applied a preset.");
                 monitor.ToggleTest();
                 await Until(() => !monitor.Testing, "the capture preview");
-                if (monitor.Preview == null || decisions != 0) throw new InvalidOperationException("Capture preview failed: " + monitor.Status);
+                if (monitor.Preview == null || decisions != 0)
+                    throw new InvalidOperationException($"Capture preview failed for game client {GameScreen.Client(hwnd)}. {monitor.Status}");
                 Console.WriteLine("PASS  foreground title capture: " + monitor.Status);
                 if (ForegroundWindow.GetForegroundWindow() != hwnd) throw new InvalidOperationException("The fixture lost focus.");
                 ForegroundWindow.Key(0x11, false);
@@ -129,7 +132,7 @@ internal static class DetectionDesktopChecks
                     if (acknowledgements != 0) throw new InvalidOperationException("ReShade received a key before the modifiers were released.");
                 }
                 finally { ForegroundWindow.Key(0x11, true); }
-                await Until(() => monitor.Status.StartsWith("Applied "), "the simulated ReShade acknowledgement");
+                await Until(() => monitor.Status.EndsWith(" applied example."), "the simulated ReShade acknowledgement");
                 if (acknowledgements != 1 || File.ReadAllText(slots[0].Path) != File.ReadAllText(sample))
                     throw new InvalidOperationException("The confirmed preset did not reach the inactive slot exactly once.");
                 monitor.Configure(hold with { Enabled = false }, game, true);
@@ -149,7 +152,8 @@ internal static class DetectionDesktopChecks
                 using var automatic = new MapDetection(raw, Dispatcher.CurrentDispatcher, (_, _, _) =>
                 {
                     decisions++;
-                    return Task.FromResult("Confirmed");
+                    if (decisions == 2) throw new InvalidOperationException("ReShade did not confirm the change.");
+                    return Task.FromResult<Preset?>(new("example.ini", sample, null));
                 }, () => { }, root.FullName);
                 var enabled = new DetectionOptions { Enabled = true };
                 automatic.Configure(enabled, game with { Binary = Path.Combine(root.FullName, "another.exe") }, true);
@@ -157,13 +161,14 @@ internal static class DetectionDesktopChecks
                 await Task.Delay(1100);
                 if (!automatic.Testing || automatic.Preview != null || decisions != 1) throw new InvalidOperationException("An unrelated foreground process was sampled.");
                 automatic.Configure(enabled, game, true);
-                await Until(() => decisions == 2, "automatic detection without a held shortcut");
+                await Until(() => decisions == 3 && automatic.Status.EndsWith(" applied example."), "a fresh retry after the first automatic switch failed");
                 automatic.ManualOverride();
                 await Task.Delay(1100);
-                if (decisions != 2) throw new InvalidOperationException("The same intro applied twice.");
+                if (decisions != 3) throw new InvalidOperationException("The same intro applied twice.");
                 Console.WriteLine("PASS  exact executable focus, continuous detection, manual override and one switch per intro");
             }
             finally { source.RemoveHook(Acknowledge); }
+            await PresetConfirmationChecks.Desktop(view);
         }
         finally { root.Delete(true); }
     }

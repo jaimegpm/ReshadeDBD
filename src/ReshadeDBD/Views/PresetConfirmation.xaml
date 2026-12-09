@@ -1,0 +1,11 @@
+<UserControl x:Class="ReshadeDBD.Views.PresetConfirmation"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Focusable="False" IsHitTestVisible="False" FontFamily="{StaticResource BodyFont}" UseLayoutRounding="True">
+  <Border x:Name="Surface" Background="{StaticResource Veil}" BorderBrush="{StaticResource StrongLine}" BorderThickness="1"
+          CornerRadius="{StaticResource RadiusCard}" Padding="{StaticResource ConfirmationPadding}" MaxWidth="{StaticResource ConfirmationMaxWidth}">
+    <StackPanel>
+      <TextBlock x:Name="Title" Style="{StaticResource BodyStrong}" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis" TextAlignment="Center"/>
+      <TextBlock x:Name="Context" Style="{StaticResource Secondary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" TextAlignment="Center"/>
+    </StackPanel>
+  </Border>
+</UserControl>

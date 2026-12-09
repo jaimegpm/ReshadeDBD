@@ -13,6 +13,9 @@ internal static class SelectorChecks
         var index = Index();
         var auto = index.Search(SearchMode.Map, "auto").First();
         check(auto.Title == "Autohaven Wreckers" && auto.Preset.Name == "AutoHeaven" && File.Exists(auto.Photo), "map search resolves the KL alias and a local thumbnail");
+        check(auto.Selection(SearchMode.Map).Detail == auto.Title && auto.Selection(SearchMode.Preset).Detail == null &&
+            index.Search(SearchMode.Map, "default").First().Selection(SearchMode.Map).Detail == "Pack default",
+            "confirmations distinguish a map, a direct preset and the pack default");
         check(index.Search(SearchMode.Map, "autohvaen").First().Title == auto.Title, "map search tolerates a transposed letter");
         check(index.Search(SearchMode.Map, "Lerys memorial").First().Title == "Léry's Memorial Institute", "map search ignores accents, punctuation and spaces");
         check(index.Search(SearchMode.Map, "Trickster's Delusion").First().Preset.Name == "Tricksters delusion", "a map named in a preset file resolves to that preset");

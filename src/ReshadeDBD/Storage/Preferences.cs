@@ -30,6 +30,8 @@ public sealed record Preferences
     public int Zoom { get; init; } = 100;
     public SelectorOptions Selector { get; init; } = new();
     public DetectionOptions Detection { get; init; } = new();
+    public bool ShowManualConfirmation { get; init; } = true;
+    public bool ShowAutomaticConfirmation { get; init; } = true;
     public bool GuideSeen { get; init; }
     public Placement? Window { get; init; }
     public Placement? PreviewWindow { get; init; }

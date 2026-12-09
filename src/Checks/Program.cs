@@ -46,6 +46,7 @@ try
     Check(catalog.Packs.Count == 1 && catalog.Active.Name == "KL" && Path.GetFileName(catalog.Folder(catalog.Active)) == "KL" &&
         catalog.Presets(catalog.Active).Length == 22, "a fresh library includes only KL with its 22 presets");
     MapDetectionChecks.Run(catalog, store, Check);
+    PresetConfirmationChecks.Geometry(Check);
     var auto = PresetLibrary.Search(catalog.Presets(catalog.Active), "autohaven").Single();
     Check(auto.Name == "AutoHeaven", "map aliases resolve spelling differences in KL");
     var mapsFolder = Directory.CreateDirectory(Path.Combine(temp.FullName, "Other maps"));

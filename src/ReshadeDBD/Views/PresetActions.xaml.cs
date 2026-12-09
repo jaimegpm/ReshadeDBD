@@ -12,16 +12,18 @@ namespace ReshadeDBD.Views;
 public partial class PresetActions : UserControl
 {
     private MainWindow shell = null!;
-    private Preset? preset;
+    private PresetSelection? selection;
+    private Preset? Preset => selection?.Preset;
     private Realm? scene;
 
     public PresetActions() => InitializeComponent();
 
     // Shows the actions for a preset, with the map whose photos a preview opens on.
-    public void Show(MainWindow window, Preset? shown, Realm? photos)
+    internal void Show(MainWindow window, PresetSelection? shown, Realm? photos)
     {
         shell = window;
-        preset = shown;
+        selection = shown;
+        var preset = Preset;
         scene = photos;
         var game = shell.Game;
         var ready = game?.Configured == true;
@@ -64,21 +66,21 @@ public partial class PresetActions : UserControl
 
     private async void ApplyClick(object sender, RoutedEventArgs e)
     {
-        if (preset == null) return;
-        try { await shell.SwitchPresetAsync(preset, 0, ModifierKeys.None); }
+        if (selection == null) return;
+        try { await shell.SwitchPresetAsync(selection, 0, ModifierKeys.None); }
         catch (Exception ex) { shell.Report(ex.Message); }
     }
 
     private void PreviewClick(object sender, RoutedEventArgs e)
     {
-        if (preset != null && scene != null) shell.OpenPreview(preset, scene);
+        if (Preset is { } preset && scene != null) shell.OpenPreview(preset, scene);
     }
 
     private async void StartupClick(object sender, RoutedEventArgs e)
     {
-        if (preset != null) await shell.SetStartupDefaultAsync(preset);
+        if (Preset is { } preset) await shell.SetStartupDefaultAsync(preset);
     }
 
     private void InstallationClick(object sender, RoutedEventArgs e) => shell.OpenSettings(1);
-    private void EffectsClick(object sender, RoutedEventArgs e) => shell.ReviewEffects(preset);
+    private void EffectsClick(object sender, RoutedEventArgs e) => shell.ReviewEffects(Preset);
 }

@@ -167,7 +167,7 @@ public partial class QuickSelectorWindow : Window
         applying = true;
         try
         {
-            await shell.SwitchPresetAsync(result.Preset, previous, opener, () => Dismiss(false));
+            await shell.SwitchPresetAsync(result.Selection(shell.Settings.Current.Selector.Mode), previous, opener, () => Dismiss(false));
         }
         catch (Exception ex)
         {

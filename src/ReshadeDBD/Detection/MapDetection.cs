@@ -1,18 +1,19 @@
 using System.Drawing;
 using System.Windows.Threading;
 using ReshadeDBD.Integration;
+using ReshadeDBD.Library;
 using ReshadeDBD.Windows;
 
 namespace ReshadeDBD.Detection;
 
 internal sealed class MapDetection(RawShortcuts raw, Dispatcher dispatcher,
-    Func<DetectedMap, nint, CancellationToken, Task<string>> apply, Action changed, string? configRoot = null) : IDisposable
+    Func<DetectedMap, nint, CancellationToken, Task<Preset?>> apply, Action changed, string? configRoot = null) : IDisposable
 {
     private readonly BannerGate gate = new();
     private GameInstallation? game;
     private DetectionOptions options = new();
     private GameText text = GameText.FromTag("", false);
-    private GameFocus? focus;
+    private GameWindowEvents? focus;
     private CancellationTokenSource? scanning, applying;
     private nint window;
     private bool connected, testing, held, disposed;
@@ -66,7 +67,7 @@ internal sealed class MapDetection(RawShortcuts raw, Dispatcher dispatcher,
         {
             try
             {
-                focus = new GameFocus(hwnd => dispatcher.BeginInvoke(() => FocusChanged(hwnd)));
+                focus = new GameWindowEvents(hwnd => dispatcher.BeginInvoke(() => FocusChanged(hwnd)));
                 FocusChanged(ForegroundWindow.GetForegroundWindow());
             }
             catch (Exception ex) { Status = ex.Message; }
@@ -140,7 +141,7 @@ internal sealed class MapDetection(RawShortcuts raw, Dispatcher dispatcher,
             while (!token.IsCancellationRequested)
             {
                 var preview = testing;
-                if (preview || !gate.IsQuiet(Environment.TickCount64))
+                if (preview || applying == null && !gate.IsQuiet(Environment.TickCount64))
                 {
                     var constrained = text.ConstrainedHud;
                     var frame = await Task.Run(() => reader.Read(target, installation, constrained, preview, token), token);
@@ -158,7 +159,7 @@ internal sealed class MapDetection(RawShortcuts raw, Dispatcher dispatcher,
                         }
                         if (!options.ShouldRead(window != 0, connected, held, false)) return;
                     }
-                    else if (gate.Observe(frame.Map, Environment.TickCount64))
+                    else if (applying == null && gate.Observe(frame.Map, Environment.TickCount64))
                         _ = ApplyAsync(frame.Map!, target);
                 }
                 await Task.Delay(gate.WaitingForConfirmation ? 175 : 950, token);
@@ -175,16 +176,28 @@ internal sealed class MapDetection(RawShortcuts raw, Dispatcher dispatcher,
 
     private async Task ApplyAsync(DetectedMap map, nint target)
     {
-        applying?.Cancel();
         var source = new CancellationTokenSource();
         applying = source;
         try
         {
-            var result = await apply(map, target, source.Token);
-            if (!source.IsCancellationRequested) SetStatus(result);
+            var preset = await apply(map, target, source.Token);
+            if (source.IsCancellationRequested) return;
+            if (preset == null)
+            {
+                gate.Skip(map);
+                SetStatus("No single preset matches this title in the active pack.");
+                return;
+            }
+            gate.Suppress(Environment.TickCount64);
+            SetStatus($"{map.Title} applied {preset.Name}.");
         }
-        catch (OperationCanceledException) when (source.IsCancellationRequested) { }
-        catch (Exception ex) { if (!source.IsCancellationRequested) SetStatus(ex.Message); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            if (source.IsCancellationRequested) return;
+            gate.Failed(map);
+            SetStatus(ex.Message);
+        }
         finally
         {
             if (applying == source) applying = null;

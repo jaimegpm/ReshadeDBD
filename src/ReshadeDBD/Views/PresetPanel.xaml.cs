@@ -72,7 +72,7 @@ public partial class PresetPanel : UserControl
     {
         var realm = RealmBox.SelectedItem as Realm;
         Stage.Photos = realm?.Images ?? [];
-        Actions.Show(shell, preset, realm);
+        Actions.Show(shell, new(preset), realm);
     }
 
     private void RealmChanged(object sender, SelectionChangedEventArgs e)

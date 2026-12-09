@@ -27,6 +27,8 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
 {
     public Realm[] Maps { get; } = MapCatalog.Open(assets);
     private Dictionary<string, Preset[]> cache = new(StringComparer.Ordinal);
+    private readonly object catalogLock = new();
+    private volatile HashSet<string> pendingFiles = new(StringComparer.OrdinalIgnoreCase);
     public string ManagedRoot { get; } = Path.Combine(settings.Root, "Packs");
     public int Revision { get; private set; }
     public Pack Active => settings.Current.Packs.First(p => p.Id == settings.Current.ActivePack);
@@ -35,19 +37,23 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
 
     public Preset[] Presets(Pack pack)
     {
-        if (cache.TryGetValue(pack.Id, out var presets))
-            return presets;
-        return cache[pack.Id] = ReadPack(pack);
+        lock (catalogLock)
+        {
+            if (cache.TryGetValue(pack.Id, out var presets)) return presets;
+            return cache[pack.Id] = ReadPack(pack);
+        }
     }
 
     private Preset[] ReadPack(Pack pack)
     {
         var roots = pack.Bundled ? new[] { Folder(pack), Path.Combine(ManagedRoot, pack.Id) } : [Folder(pack)];
         var entries = new Dictionary<string, Preset>(StringComparer.OrdinalIgnoreCase);
+        var pending = pendingFiles;
         foreach (var root in roots.Where(Directory.Exists))
         {
             foreach (var file in Enumerate(root, true))
             {
+                if (pending.Contains(file)) continue;
                 try
                 {
                     if ((!pack.Bundled || root != roots[0]) && !EffectRequirements.IsPreset(file)) continue;
@@ -67,8 +73,23 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
 
     public void UseCatalog(Dictionary<string, Preset[]> catalog)
     {
-        cache = catalog;
-        Revision++;
+        lock (catalogLock)
+        {
+            cache = pendingFiles.Count == 0 ? catalog : catalog.ToDictionary(p => p.Key,
+                p => p.Value.Where(file => !pendingFiles.Contains(file.FilePath)).ToArray(), StringComparer.Ordinal);
+            Revision++;
+        }
+    }
+
+    internal void ExcludePendingFiles(HashSet<string> paths)
+    {
+        lock (catalogLock)
+        {
+            if (pendingFiles.SetEquals(paths)) return;
+            pendingFiles = paths;
+            cache.Clear();
+            Revision++;
+        }
     }
 
     public void Activate(string id) => settings.Change(s => s with { ActivePack = s.Packs.Single(p => p.Id == id).Id });
@@ -228,8 +249,7 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
             }
             finally { staging.Delete(true); }
         });
-        cache.Remove(pack.Id);
-        Revision++;
+        Invalidate(pack.Id);
     }
 
     public static IEnumerable<Preset> Search(IEnumerable<Preset> presets, string query)
@@ -269,8 +289,11 @@ public sealed class PresetLibrary(SettingsStore settings, string assets)
 
     internal void Invalidate(string id)
     {
-        cache.Remove(id);
-        Revision++;
+        lock (catalogLock)
+        {
+            cache.Remove(id);
+            Revision++;
+        }
     }
     private void Update(Pack pack) => settings.Change(s => s with { Packs = s.Packs.Select(p => p.Id == pack.Id ? pack : p).ToArray() });
 }

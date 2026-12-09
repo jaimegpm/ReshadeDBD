@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private readonly WindowPreferences preferences;
     private readonly PreviewController viewer;
     private readonly SettingsView settingsView = new();
+    private SelectorSettingsView? selectorSettings;
     private readonly DetectionSettingsView detectionView = new();
     private readonly DispatcherTimer updateTimer = new(DispatcherPriority.Background) { Interval = ReleaseUpdates.Interval };
     private bool exiting;
@@ -48,6 +49,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<ShortcutKind, GlobalShortcut> shortcuts = [];
     private readonly Dictionary<ShortcutKind, string?> shortcutStatus = [];
     private QuickSelectorWindow? selector;
+    private PresetConfirmation? confirmation;
     private Task? startup;
 
     public MainWindow(SettingsStore settings, PresetLibrary library, ReleaseUpdates? updates = null)
@@ -59,7 +61,9 @@ public partial class MainWindow : Window
         Updates.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ReleaseUpdates.State)) OfferUpdate(); };
         updateTimer.Tick += (_, _) => _ = Updates.CheckAsync();
         monitor = new EffectFileMonitor(Dispatcher, changed => _ = CheckGameAsync(changed: changed));
+        var recovered = MarketInstaller.Recover(settings, library);
         LibraryPage.Connect(this);
+        if (!recovered) LibraryPage.Show(Severity.Warning, "An unfinished Market install will be checked again when you open Market.");
         viewer = new PreviewController(settings.Root);
         preferences = new WindowPreferences(this, settings, false, percent =>
         {
@@ -110,8 +114,6 @@ public partial class MainWindow : Window
     {
         updateTimer.Start();
         _ = Updates.CheckAsync();
-        if (Directory.Exists(Path.Combine(Settings.Root, "Market", "Transactions")))
-            await Task.Run(() => new MarketInstaller(Settings, Library, new(MapDirectory.Open(Library.Maps, []))).Recover());
         await Task.Run(() => PreviewSessions.CleanInactive(Settings.Root));
         Guard(StartupRegistration.Refresh);
         await CheckGameAsync();
@@ -213,6 +215,7 @@ public partial class MainWindow : Window
         finally { auditGate.Release(); }
         LibraryPage.RefreshStatus();
         settingsView.Refresh();
+        if (selectorSettings?.IsVisible == true) selectorSettings.ShowOptions(this);
         detectionView.ShowOptions(this);
     }
 
@@ -221,7 +224,7 @@ public partial class MainWindow : Window
 
     public bool IsStartupPreset(Preset preset) => Integration?.IsStartupDefault(preset, Library.Active, Settings.Root) == true;
 
-    public async Task SwitchPresetAsync(Preset preset, nint previous, ModifierKeys opener, Action? dismiss = null)
+    internal async Task SwitchPresetAsync(PresetSelection selection, nint previous, ModifierKeys opener, Action? dismiss = null)
     {
         if (switching) throw new InvalidOperationException("A preset change is already in progress.");
         Detector?.ManualOverride();
@@ -234,12 +237,14 @@ public partial class MainWindow : Window
             if (target == 0) throw new InvalidOperationException("Open Dead by Daylight to apply this preset. You can preview it here while the game is closed.");
             if (!game.Configured) throw new InvalidOperationException(ReShadeCompatibility.Describe(game.State));
             var slots = new LiveBindings(game, Settings.Root).Read();
-            if (slots.Length == 0) throw new InvalidOperationException("Connect ReShade under Settings > Quick selector before playing.");
+            if (slots.Length == 0) throw new InvalidOperationException("Open Quick selector under Tools and connect ReShade before playing.");
             if (!ForegroundWindow.Activate(target)) throw new InvalidOperationException("Windows could not focus the game. Focus it and try again.");
             dismiss?.Invoke();
             HideToTray();
+            var preset = selection.Preset;
             await LivePresetSwitch.ApplyAsync(game, preset, slots, target, opener);
             ForegroundWindow.FinishGameActivation(target, game);
+            ShowConfirmation(target, selection, Settings.Current.ShowManualConfirmation);
             var missing = Audit.For(preset).Missing.Length;
             Announce(Severity.Success, preset.Name + " applied", missing == 0 ? "" : $"{missing} effect {(missing == 1 ? "file is" : "files are")} missing, the others are active.");
         }
@@ -257,7 +262,7 @@ public partial class MainWindow : Window
         Detector?.Configure(Settings.Current.Detection, Game, linked);
     }
 
-    private async Task<string> ApplyDetectedAsync(DetectedMap map, nint target, CancellationToken token)
+    private async Task<Preset?> ApplyDetectedAsync(DetectedMap map, nint target, CancellationToken token)
     {
         await switchGate.WaitAsync(token);
         try
@@ -265,16 +270,30 @@ public partial class MainWindow : Window
             token.ThrowIfCancellationRequested();
             var game = Game ?? throw new InvalidOperationException("Choose your game in Settings first.");
             var pack = Library.Active;
-            var preset = map.Resolve(new SelectorIndex(Library, pack));
-            if (preset == null) return "No single preset matches this title in the active pack.";
+            var index = new SelectorIndex(Library, pack);
+            var preset = map.Resolve(index);
+            if (preset == null) return null;
             var slots = new LiveBindings(game, Settings.Root).Read();
             var revision = Library.Revision;
             bool Current() => !exiting && !switching && Game == game && Settings.Current.Detection.Enabled &&
                 Library.Active.Id == pack.Id && Library.Revision == revision && ForegroundWindow.GetForegroundWindow() == target;
             await LivePresetSwitch.ApplyAsync(game, preset, slots, target, ModifierKeys.None, token, Current);
-            return $"{map.Title} applied {preset.Name}.";
+            if (!token.IsCancellationRequested && Current())
+                ShowConfirmation(target, new(preset, map.Title, preset == index.Fallback), Settings.Current.ShowAutomaticConfirmation);
+            return preset;
         }
         finally { switchGate.Release(); }
+    }
+
+    private void ShowConfirmation(nint target, PresetSelection selection, bool enabled)
+    {
+        if (!enabled || exiting || ForegroundWindow.GetForegroundWindow() != target)
+        {
+            confirmation?.Dismiss();
+            return;
+        }
+        confirmation ??= new PresetConfirmation();
+        confirmation.ShowFor(target, selection, Settings.Current.Zoom);
     }
 
     public async Task SetStartupDefaultAsync(Preset preset)
@@ -361,7 +380,6 @@ public partial class MainWindow : Window
                 throw new InvalidOperationException("Another app already uses that shortcut. Choose a different one.");
             }
             RefreshMapDetection();
-            LibraryPage.ShortcutChanged();
         }
         catch (Exception ex)
         {
@@ -384,7 +402,7 @@ public partial class MainWindow : Window
         try
         {
             var preset = new SelectorIndex(Library, Library.Active).Fallback ?? throw new InvalidOperationException("Import a pack with at least one preset.");
-            await SwitchPresetAsync(preset, ForegroundWindow.GetForegroundWindow(), Settings.Current.Selector.DefaultShortcut.Modifiers);
+            await SwitchPresetAsync(new(preset, IsDefault: true), ForegroundWindow.GetForegroundWindow(), Settings.Current.Selector.DefaultShortcut.Modifiers);
         }
         catch (Exception ex) { Report(ex.Message); }
     }
@@ -393,7 +411,8 @@ public partial class MainWindow : Window
     public void Announce(Severity severity, string title, string message = "")
     {
         if (!IsVisible && severity >= Severity.Warning) tray.Notify(message.Length == 0 ? title : title + " " + message);
-        if (settingsView.IsVisible) settingsView.Show(severity, title, message);
+        if (selectorSettings?.IsVisible == true) selectorSettings.Message.Show(severity, title, message);
+        else if (settingsView.IsVisible) settingsView.Show(severity, title, message);
         else LibraryPage.Show(severity, title, message);
     }
 
@@ -414,6 +433,14 @@ public partial class MainWindow : Window
     {
         detectionView.ShowOptions(this);
         ShowPanel(new("Map detection", detectionView) { Eyebrow = "BETA", Width = 640 });
+    }
+
+    internal void OpenSelectorSettings()
+    {
+        selectorSettings ??= new SelectorSettingsView();
+        selectorSettings.Message.Close();
+        selectorSettings.ShowOptions(this);
+        ShowPanel(new("Quick selector", selectorSettings) { Width = 680 });
     }
 
     public void OpenSettings(int section = 0)
@@ -519,6 +546,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        confirmation?.Dismiss();
         updateTimer.Stop();
         Updates.Dispose();
         monitor.Dispose();

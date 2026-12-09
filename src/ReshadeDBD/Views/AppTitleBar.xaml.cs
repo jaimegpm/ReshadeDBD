@@ -32,6 +32,14 @@ public partial class AppTitleBar : UserControl
 
     private void MinimizeClick(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(Window.GetWindow(this));
 
+    private void SearchClick(object sender, RoutedEventArgs e) => (Window.GetWindow(this) as MainWindow)?.OpenSelector();
+
+    private void SearchTip(object sender, ToolTipEventArgs e)
+    {
+        var shortcut = (Window.GetWindow(this) as MainWindow)?.Settings.Current.Selector.Shortcut.ShortLabel;
+        Search.ToolTip = string.IsNullOrEmpty(shortcut) ? "Open quick selector" : $"Open quick selector ({shortcut})";
+    }
+
     private void MaximizeClick(object sender, RoutedEventArgs e)
     {
         var window = Window.GetWindow(this);

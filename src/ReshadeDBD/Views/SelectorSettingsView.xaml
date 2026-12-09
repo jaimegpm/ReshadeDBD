@@ -1,6 +1,7 @@
 <UserControl x:Class="ReshadeDBD.Views.SelectorSettingsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:ReshadeDBD.Controls" xmlns:views="clr-namespace:ReshadeDBD.Views">
   <StackPanel>
+    <ui:Notice x:Name="Message" IsClosable="True" Visibility="Collapsed" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite"/>
     <TextBlock Text="Search" Style="{StaticResource BodyStrong}" Margin="1,0,0,8"/>
     <ui:SettingRow Icon="{StaticResource IconSearch}" Header="Search by" Description="Map names work best once each preset has a map. Type default to return to the pack default in either mode.">
       <Border Style="{StaticResource SegmentedGroup}">
@@ -32,6 +33,7 @@
     </ui:SettingRow>
 
     <TextBlock Text="Live switching" Style="{StaticResource BodyStrong}" Margin="1,26,0,8"/>
+    <views:ConfirmationSetting x:Name="Confirmation"/>
     <ui:SettingRow x:Name="ConnectionRow" Icon="{StaticResource IconPlug}" Description="Connect with the game closed. ReShade uses two preset shortcuts and keeps its other bindings. Your configuration is backed up first.">
       <Button x:Name="ConnectButton" Click="Connect"/>
     </ui:SettingRow>

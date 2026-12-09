@@ -10,6 +10,7 @@
       <ui:SettingRow x:Name="KeyRow" Header="Detection shortcut">
         <views:ShortcutRecorder x:Name="Keys" Subject="detection shortcut" AllowWheel="False"/>
       </ui:SettingRow>
+      <views:ConfirmationSetting x:Name="Confirmation" Automatic="True"/>
       <TextBlock Text="Game title area" Style="{StaticResource BodyStrong}" Margin="1,24,0,8"/>
       <ui:SettingRow x:Name="LanguageRow" Icon="{StaticResource IconMonitor}">
         <Button x:Name="TestButton" Click="Test" Content="Test capture"/>

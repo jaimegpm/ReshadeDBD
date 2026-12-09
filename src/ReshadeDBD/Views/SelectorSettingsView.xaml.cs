@@ -48,6 +48,7 @@ public partial class SelectorSettingsView : UserControl
         MapMode.IsChecked = options.Mode == SearchMode.Map;
         FileMode.IsChecked = options.Mode == SearchMode.Preset;
         Photos.IsChecked = options.Thumbnails;
+        Confirmation.ShowOptions(window.Settings);
         SelectorKeys.Show(options.Shortcut);
         DefaultKeys.Show(options.DefaultShortcut);
         if (!SelectorKeys.IsRecording)

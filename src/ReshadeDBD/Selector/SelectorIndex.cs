@@ -6,6 +6,8 @@ namespace ReshadeDBD.Selector;
 public sealed record SelectorResult(string Title, string Detail, Preset Preset, string? Photo, string[] SearchKeys, bool IsFallback = false, bool IsDefault = false)
 {
     public string Initial => char.ToUpperInvariant(Title.FirstOrDefault(char.IsLetter, Title[0])).ToString();
+    internal PresetSelection Selection(SearchMode mode) =>
+        new(Preset, mode == SearchMode.Map && !IsDefault ? Title : null, IsFallback || IsDefault);
 }
 
 public sealed class SelectorIndex

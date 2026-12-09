@@ -6,6 +6,9 @@
              Loaded="Attach" SizeChanged="FitCaption">
   <DockPanel>
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+      <Button x:Name="Search" Style="{StaticResource TitleAction}" ui:Ui.Icon="{StaticResource IconSearch}" Margin="{StaticResource TitleActionGap}"
+              VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Open quick selector"
+              AutomationProperties.Name="Open quick selector" ToolTipOpening="SearchTip" Click="SearchClick"/>
       <ui:CaptionButton x:Name="Minimize" HitCode="8" Glyph="{StaticResource CaptionMinimize}" AutomationProperties.Name="Minimize" Click="MinimizeClick"/>
       <ui:CaptionButton x:Name="Maximize" HitCode="9" Click="MaximizeClick">
         <ui:CaptionButton.Style>

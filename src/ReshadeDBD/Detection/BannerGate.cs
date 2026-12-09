@@ -2,14 +2,14 @@ namespace ReshadeDBD.Detection;
 
 internal sealed class BannerGate
 {
-    private DetectedMap? first;
+    private DetectedMap? first, failed, skipped;
     private long observed;
     private long quietUntil, lastSample;
     private bool latched, absent;
 
     public void Resume(long now)
     {
-        if (latched && now - lastSample > 45000) latched = false;
+        if (now - lastSample > 45000) ClearBanner();
     }
 
     public bool WaitingForConfirmation => first != null;
@@ -17,28 +17,48 @@ internal sealed class BannerGate
 
     public void Interrupt() => first = null;
 
+    public void Failed(DetectedMap map)
+    {
+        if (failed == map) Skip(map);
+        else failed = map;
+    }
+
+    public void Skip(DetectedMap map) => skipped = map;
+
+    private void ClearBanner()
+    {
+        first = failed = skipped = null;
+        latched = absent = false;
+    }
+
     public void Suppress(long now)
     {
-        first = null;
+        ClearBanner();
         quietUntil = now + 20000;
         lastSample = now;
         latched = true;
-        absent = false;
     }
 
     public bool Observe(DetectedMap? map, long now)
     {
         lastSample = now;
         if (IsQuiet(now)) return false;
-        if (latched)
+        if (map == null)
         {
-            if (map == null && absent) latched = false;
-            absent = map == null;
+            first = null;
+            if (absent) ClearBanner();
+            absent = true;
             return false;
         }
-        if (map != null && map == first && now - observed is >= 100 and < 2400)
+        absent = false;
+        if (latched || skipped == map || failed != null && map != failed)
         {
-            Suppress(now);
+            first = null;
+            return false;
+        }
+        if (map == first && now - observed is >= 100 and < 2400)
+        {
+            first = null;
             return true;
         }
         first = map;

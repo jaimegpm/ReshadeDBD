@@ -35,16 +35,35 @@ internal static class ShellChecks
                 app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/ReshadeDBD;component/Theme/Premium.xaml", UriKind.Relative) });
                 var store = new SettingsStore(temp.FullName);
                 store.Change(s => s with { GuideSeen = true });
+                var partial = Path.Combine(temp.FullName, "Market", "Transactions", Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(partial);
+                var packFolder = Directory.CreateDirectory(Path.Combine(temp.FullName, "Packs", store.Current.ActivePack));
+                var unfinished = Path.Combine(packFolder.FullName, "Interrupted.ini");
+                File.WriteAllText(unfinished, "Techniques=");
+                File.WriteAllText(Path.Combine(partial, "journal.json"), System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    PackId = store.Current.ActivePack,
+                    Files = new[] { new { RelativePath = "Interrupted.ini", Sha256 = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(unfinished))), Ordinal = 0 } }
+                }));
+                using var locked = File.OpenRead(unfinished);
                 Placement(store);
                 var release = new VelopackAsset { PackageId = "ReshadeDBD.Desktop", Version = SemanticVersion.Parse("1.2.0"), Type = VelopackAssetType.Full };
                 var feed = new ReleaseFeed(temp.FullName) { Next = new(release, false) };
                 var shell = new MainWindow(store, new PresetLibrary(store, Path.Combine(AppContext.BaseDirectory, "Assets")), new ReleaseUpdates(feed)) { ShowActivated = false };
+                bool audited = false;
+                shell.AuditUpdated += () => audited = true;
                 var modal = shell.Modal;
                 void Require(bool ok, string error) { if (!ok) throw new InvalidOperationException(error); }
                 void Press(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
+                Require(!shell.Library.Presets(shell.Library.Active).Any(p => p.FilePath == unfinished),
+                    "The first library read must exclude a locked uncommitted preset.");
                 shell.StartHidden();
                 Wait(() => modal.IsOpen);
+                Wait(() => audited);
+                Require(Directory.Exists(partial) && !shell.Library.Presets(shell.Library.Active).Any(p => p.FilePath == unfinished),
+                    "A blocked Market rollback must allow startup and its game audit to finish.");
+                locked.Dispose();
                 Require(!shell.IsVisible && modal.Visibility == Visibility.Visible && shell.Viewport.Effect != null && feed.Downloads == 0,
                     "A release found in the tray must leave its card waiting in the hidden window without downloading.");
                 Require(modal.Eyebrow.Text == "UPDATE AVAILABLE" && modal.Heading.Text == "ReshadeDBD 1.2.0", "The card must name the release it offers.");
@@ -59,11 +78,31 @@ internal static class ShellChecks
                     "A waiting release must turn the update entry green and name its version.");
                 Capture(shell, screenshots, "library");
 
+                Press(shell.LibraryPage.SelectorNav);
+                Wait(() => modal.IsOpen && modal.Body.Content is SelectorSettingsView);
+                var selectorOptions = (SelectorSettingsView)modal.Body.Content;
+                Require(modal.Heading.Text == "Quick selector" && selectorOptions.Confirmation.Toggle.IsChecked == true,
+                    "The selector tool must open its settings with manual confirmations enabled.");
+                selectorOptions.Confirmation.Toggle.IsChecked = false;
+                selectorOptions.Confirmation.Toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var saved = new SettingsStore(temp.FullName).Current;
+                Require(!saved.ShowManualConfirmation && saved.ShowAutomaticConfirmation && saved.Window == store.Current.Window,
+                    "The manual confirmation switch must persist independently.");
+                Capture(shell, screenshots, "quick-selector-settings");
+                Press(modal.Shut);
+                Wait(() => !modal.IsOpen);
                 Press(shell.LibraryPage.DetectionNav);
                 Wait(() => modal.IsOpen);
                 Require(modal.Heading.Text == "Map detection" && modal.Shut.IsVisible && !modal.Actions.IsVisible && modal.Body.Content is DetectionSettingsView,
                     "Map detection must open as a card over the library that only closes.");
                 Capture(shell, screenshots, "map-detection");
+                var detectionOptions = (DetectionSettingsView)modal.Body.Content;
+                detectionOptions.EnabledSwitch.IsChecked = true;
+                detectionOptions.Confirmation.Toggle.IsChecked = false;
+                detectionOptions.Confirmation.Toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                detectionOptions.EnabledSwitch.IsChecked = false;
+                saved = new SettingsStore(temp.FullName).Current;
+                Require(!saved.ShowManualConfirmation && !saved.ShowAutomaticConfirmation, "Automatic confirmation changes must also survive a restart.");
                 Press(modal.Shut);
                 Wait(() => !modal.IsOpen);
                 Press(shell.LibraryPage.SettingsButton);
@@ -166,6 +205,13 @@ internal static class ShellChecks
                 }
                 Require(Hit(bar.Minimize) == Minimize && Hit(bar.Maximize) == Maximize && Hit(bar.Close) == Close,
                     "Windows must see the drawn caption buttons as its own.");
+                Require(Hit(bar.Search) == 1 && bar.Search.PointToScreen(new Point()).X < bar.Minimize.PointToScreen(new Point()).X,
+                    "The selector button must be interactive in the title bar before Minimize.");
+                Press(bar.Search);
+                var quick = app.Windows.OfType<QuickSelectorWindow>().Single();
+                Wait(() => quick.IsVisible && quick.Query.IsKeyboardFocused);
+                shell.OpenSelector();
+                Wait(() => !quick.IsVisible);
                 Click(Maximize);
                 Wait(() => shell.WindowState == WindowState.Maximized);
                 Require(Hit(bar.Close) == Close, "The caption buttons must stay reachable in a maximized window.");

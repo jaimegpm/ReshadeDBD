@@ -60,8 +60,9 @@ public partial class GuideLayer : UserControl
 
     private static Step[] Tour(SelectorShortcut shortcut) =>
     [
-        new(TourStop.Selector, "Quick selector", (shortcut.VirtualKey == 0 ? "Open it from the tray" : $"Press {shortcut.Label}") +
-            " while you play, type a map and press Enter. ReShade switches to the preset of that map."),
+        new(TourStop.Selector, "Quick selector", "Set up your search here. " +
+            (shortcut.VirtualKey == 0 ? "Open it from the tray or title bar" : $"Press {shortcut.Label} while you play") +
+            ", type a map and press Enter to apply its preset."),
         new(TourStop.Detection, "Map detection", "Or let the app do it. It reads the map title on a small part of the screen and switches only when it is sure. Still in beta."),
         new(TourStop.Packs, "Packs", "Both work with the active pack. One comes with the app, and the plus imports a folder of your own without changing its files."),
         new(TourStop.TileName, "Every map has a tile", "The board always lists every map in the game, whatever the pack."),
@@ -70,7 +71,7 @@ public partial class GuideLayer : UserControl
         new(TourStop.PresetChoice, "Change it in seconds", "Select a map and choose its preset here. It is saved at once, so a pack is set up only once."),
         new(TourStop.Preview, "Preview without the game", "See the preset on real photos of the map, drawn by ReShade itself."),
         new(TourStop.Views, "Maps or presets", "Switch the board to list every preset of the pack with the maps that use it."),
-        new(TourStop.Settings, "Settings", "Your game installation, the shortcuts and how the app starts. You can take this tour again from About.")
+        new(TourStop.Settings, "Settings", "Your game installation, interface scale and how the app starts. You can take this tour again from About.")
     ];
 
     // Lights the part of the current step and seats its card beside it, or centres the welcome card over a page out of focus.

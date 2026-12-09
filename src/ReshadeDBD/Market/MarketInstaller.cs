@@ -14,7 +14,7 @@ internal sealed class MarketInstaller(SettingsStore settings, PresetLibrary libr
 {
     private sealed record WriteEntry(string RelativePath, string Sha256, int Ordinal);
     private sealed record Journal(string PackId, WriteEntry[] Files);
-    private string Transactions => Path.Combine(settings.Root, "Market", "Transactions");
+    private static string Transactions(SettingsStore store) => Path.Combine(store.Root, "Market", "Transactions");
 
     public async Task<Pack> InstallAsync(CatalogPack offer, CatalogFile? single, InstallDestination destination,
         Func<CatalogFile, CancellationToken, Task<byte[]>> download, CancellationToken token)
@@ -33,7 +33,7 @@ internal sealed class MarketInstaller(SettingsStore settings, PresetLibrary libr
         {
             lock (CommitLock)
             {
-                Recover();
+                Recover(settings, library);
                 return Commit(offer, files, bytes, single == null, destination, token);
             }
         }, token);
@@ -44,7 +44,7 @@ internal sealed class MarketInstaller(SettingsStore settings, PresetLibrary libr
     private Pack Commit(CatalogPack offer, CatalogFile[] files, Dictionary<string, byte[]> bytes, bool whole, InstallDestination target, CancellationToken token)
     {
         var operation = Guid.NewGuid().ToString("N");
-        var stage = Path.Combine(Transactions, operation);
+        var stage = Path.Combine(Transactions(settings), operation);
         Pack? installed = null;
         try
         {
@@ -115,39 +115,78 @@ internal sealed class MarketInstaller(SettingsStore settings, PresetLibrary libr
             });
             return installed!;
         }
-        finally { Recover(); }
+        finally { Recover(settings, library); }
     }
 
     private static readonly object CommitLock = new();
 
-    // A staged file disappears only after its successful move into the pack.
-    public void Recover()
+    public static bool Recover(SettingsStore settings, PresetLibrary library)
     {
-        if (!Directory.Exists(Transactions)) return;
-        settings.Change(s =>
+        lock (CommitLock)
         {
-            foreach (var path in Directory.EnumerateDirectories(Transactions))
+            var root = Transactions(settings);
+            var held = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var complete = true;
+            try
             {
-                var operation = Path.GetFileName(path);
-                if (!Guid.TryParseExact(operation, "N", out _) || File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) continue;
-                var file = Path.Combine(path, "journal.json");
-                if (File.Exists(file) && !s.Packs.Any(p => p.MarketFiles.Any(o => o.Operation == operation)))
+                string[] paths;
+                try { paths = Directory.GetDirectories(root); }
+                catch (DirectoryNotFoundException) { paths = []; }
+                if (paths.Length > 0) settings.Change(s =>
                 {
-                    var journal = JsonSerializer.Deserialize<Journal>(File.ReadAllBytes(file)) ?? throw new InvalidDataException("The install record is unavailable.");
-                    if (!Guid.TryParseExact(journal.PackId, "N", out _) && !s.Packs.Any(p => p.Bundled && p.Id == journal.PackId)) continue;
-                    var folder = Path.Combine(library.ManagedRoot, journal.PackId);
-                    foreach (var w in journal.Files)
+                    foreach (var path in paths)
                     {
-                        var dest = SafePath(folder, w.RelativePath);
-                        if (!File.Exists(Path.Combine(path, w.Ordinal.ToString())) && SameFile(dest, w.Sha256)) File.Delete(dest);
+                        try { if (!RecoverOperation(path, library, s.Packs, held)) complete = false; }
+                        catch (DirectoryNotFoundException) when (!Directory.Exists(path)) { }
+                        catch (Exception ex) when (IsRecoveryError(ex)) { complete = false; }
                     }
-                    if (Directory.Exists(folder) && !s.Packs.Any(p => p.Id == journal.PackId))
-                        RemoveEmptyFolders(folder);
-                }
-                Directory.Delete(path, true);
+                    return s;
+                });
             }
-            return s;
-        });
+            catch (Exception ex) when (IsRecoveryError(ex)) { return false; }
+            library.ExcludePendingFiles(held);
+            return complete;
+        }
+    }
+
+    private static bool IsRecoveryError(Exception ex) => ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException;
+
+    private static bool RecoverOperation(string stage, PresetLibrary library, Pack[] packs, HashSet<string> held)
+    {
+        var operation = Path.GetFileName(stage);
+        if (!Guid.TryParseExact(operation, "N", out _) || File.GetAttributes(stage).HasFlag(FileAttributes.ReparsePoint)) return true;
+        var file = Path.Combine(stage, "journal.json");
+        if (File.Exists(file) && !packs.Any(p => p.MarketFiles.Any(o => o.Operation == operation)))
+        {
+            if (JsonSerializer.Deserialize<Journal>(File.ReadAllBytes(file)) is not { Files: not null } journal) return false;
+            var pack = packs.FirstOrDefault(p => p.Id == journal.PackId);
+            if (pack?.Bundled != true && !Guid.TryParseExact(journal.PackId, "N", out _)) return false;
+            var folder = Path.Combine(library.ManagedRoot, journal.PackId);
+            var complete = true;
+            foreach (var entry in journal.Files)
+            {
+                if (entry == null || string.IsNullOrEmpty(entry.RelativePath) || entry.Ordinal < 0) return false;
+                var dest = SafePath(folder, entry.RelativePath);
+                // A missing staged file has moved into the pack, where a later install may now own it.
+                if (File.Exists(Path.Combine(stage, entry.Ordinal.ToString())) ||
+                    pack?.MarketFiles.Any(o => o.Sha256 == entry.Sha256 && o.RelativePath.Equals(entry.RelativePath, StringComparison.OrdinalIgnoreCase)) == true) continue;
+                try
+                {
+                    if (!SameFile(dest, entry.Sha256)) continue;
+                    File.Delete(dest);
+                    if (pack != null) library.Invalidate(pack.Id);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    held.Add(dest);
+                    complete = false;
+                }
+            }
+            if (!complete) return false;
+            if (pack == null && Directory.Exists(folder)) RemoveEmptyFolders(folder);
+        }
+        Directory.Delete(stage, true);
+        return true;
     }
 
     private static void RemoveEmptyFolders(string folder)

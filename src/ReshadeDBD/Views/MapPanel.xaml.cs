@@ -37,7 +37,7 @@ public partial class MapPanel : UserControl
         var places = index.Maps.Count(m => m.Parent == map.Name);
         LocationsButton.Visibility = places > 0 ? Visibility.Visible : Visibility.Collapsed;
         LocationsButton.Content = places == 1 ? "1 location inside" : $"{places} locations inside";
-        Actions.Show(shell, result?.Preset, map.Album);
+        Actions.Show(shell, result?.Selection(SearchMode.Map), map.Album);
     }
 
     // Each location follows its realm until it gets a preset of its own.

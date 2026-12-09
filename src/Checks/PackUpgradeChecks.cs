@@ -26,6 +26,7 @@ internal static class PackUpgradeChecks
         InstalledPacks.Preserve(store, assets, "ReshadeDBD.Desktop", [old]);
         InstalledPacks.Preserve(store, assets, "ReshadeDBD.Desktop", [old]);
         var saved = new SettingsStore(user).Current;
+        check(saved.ShowManualConfirmation && saved.ShowAutomaticConfirmation, "an existing settings file starts with both confirmations enabled");
         check(saved.Packs.Select(p => p.Name).SequenceEqual(["KL", comp.Name, imported.Name]) && saved.ActivePack == comp.Id && saved.Zoom == 130 && saved.GuideSeen,
             "upgrading relabels the stock pack and retains the active pack, imported packs and preferences");
         var retained = saved.Packs.Single(p => p.Id == comp.Id);

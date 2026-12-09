@@ -108,7 +108,14 @@ internal static class MarketChecks
             new { RelativePath = "Edited.ini", Sha256 = hash, Ordinal = 1 }
         } };
         File.WriteAllBytes(Path.Combine(partial, "journal.json"), JsonSerializer.SerializeToUtf8Bytes(journal));
-        installer.Recover();
+        using (File.Open(interrupted, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            check(!MarketInstaller.Recover(settings, library) && Directory.Exists(partial) &&
+                !library.Presets(library.Active).Any(p => p.FilePath == interrupted), "a locked uncommitted preset stays out of the library and its rollback remains pending");
+            var independent = await installer.InstallAsync(offer, null, target, feed.PresetAsync, default);
+            check(library.Presets(independent).Length == 1 && Directory.Exists(partial), "another pack can finish installing while the interrupted file is locked");
+        }
+        check(MarketInstaller.Recover(settings, library), "the next recovery completes when the external reader releases the preset");
         check(!File.Exists(interrupted) && File.Exists(edited) && !Directory.Exists(partial), "restart recovery rolls back incomplete files and keeps changes made after an interruption");
 
         var folder = Directory.CreateDirectory(Path.Combine(root, "One preset for review")).FullName;

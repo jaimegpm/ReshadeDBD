@@ -99,6 +99,9 @@
   <GridLength x:Key="PanelNavWidth">196</GridLength>
   <Thickness x:Key="PanelContentMargin">24,0,14,4</Thickness>
   <Thickness x:Key="Gutter">20</Thickness>
+  <Thickness x:Key="ConfirmationPadding">16,9</Thickness>
+  <sys:Double x:Key="ConfirmationMaxWidth">360</sys:Double>
+  <sys:Double x:Key="ConfirmationInset">16</sys:Double>
 
   <!-- Motion stays short and only runs while a state changes. -->
   <Duration x:Key="FastDuration">0:0:0.12</Duration>

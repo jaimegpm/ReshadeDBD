@@ -42,6 +42,7 @@ public partial class DetectionSettingsView : UserControl
         syncing = true;
         EnabledSwitch.IsChecked = options.Enabled;
         HoldSwitch.IsChecked = options.HoldOnly;
+        Confirmation.ShowOptions(window.Settings);
         Options.IsEnabled = options.Enabled;
         KeyRow.IsEnabled = options.Enabled && options.HoldOnly;
         Keys.Show(options.Shortcut);
@@ -72,5 +73,5 @@ public partial class DetectionSettingsView : UserControl
     }
 
     private void Test(object sender, RoutedEventArgs e) => shell?.Detector?.ToggleTest();
-    private void Connect(object sender, RoutedEventArgs e) => shell?.OpenSettings(2);
+    private void Connect(object sender, RoutedEventArgs e) => shell?.OpenSelectorSettings();
 }
